@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+:root {
+  --cream-bg: #fbf7f0;
+  --cream-card: #ffffff;
+  --cream-soft: #f5ede1;
+  --cream-border: #efe3d2;
+  --cocoa-ink: #47362b;
+  --cocoa-sub: #8f7b6d;
+  --cocoa-muted: #b5a395;
+  --peach-accent: #ef8a6b;
+  --peach-soft: #ffe8df;
+  --mint-safe: #59a888;
+  --mint-soft: #e2f5ec;
+  --coral-warn: #e26d6d;
+  --coral-soft: #fde7e7;
+  --honey-gold: #f5b95b;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--cream-bg);
+  color: var(--cocoa-ink);
+  font-family:
+    'SF Pro Rounded',
+    ui-rounded,
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+/* Soft notebook dot-grid whisper in background */
+.cream-journal-bg {
+  background-color: var(--cream-bg);
+  background-image: radial-gradient(rgba(196, 169, 138, 0.17) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+.card-cream {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(239, 227, 210, 0.9);
+  box-shadow:
+    0 6px 22px -10px rgba(133, 99, 69, 0.14),
+    0 1px 3px rgba(133, 99, 69, 0.05);
+}
+
+.card-soft-pill {
+  background: #faf3e8;
+  border: 1px solid #f0e3d1;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-float {
+  animation: floatGentle 3.4s ease-in-out infinite;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-pop-in {
+  animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.press-bouncy {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+}
+.press-bouncy:active {
+  transform: scale(0.95);
+}

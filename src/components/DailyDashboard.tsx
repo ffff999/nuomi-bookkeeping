@@ -1,0 +1,561 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Calendar,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import type { AppSettings, Category, Transaction } from '../types';
+import { computeDailySummary } from '../utils/budget';
+import {
+  formatDisplayDate,
+  formatMonthTitle,
+  getMonthCalendarCells,
+  getMonthKey,
+  getTodayStr,
+  shiftDateStr,
+  shiftMonthKey,
+} from '../utils/date';
+import { formatCents, formatCentsWithComma } from '../utils/money';
+import { CARD_THEMES, CategoryGlyph, CreamBearMascot, type BearMood } from './CuteIcons';
+
+interface DailyDashboardProps {
+  selectedDate: string;
+  onChangeDate: (date: string) => void;
+  transactions: Transaction[];
+  categories: Category[];
+  settings: AppSettings;
+  onOpenAdd: () => void;
+  onEditTransaction: (tx: Transaction) => void;
+  onOpenScreenshotImport: () => void;
+}
+
+export const DailyDashboard: React.FC<DailyDashboardProps> = ({
+  selectedDate,
+  onChangeDate,
+  transactions,
+  categories,
+  settings,
+  onOpenAdd,
+  onEditTransaction,
+  onOpenScreenshotImport,
+}) => {
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => getMonthKey(selectedDate));
+
+  const todayStr = getTodayStr();
+  const isToday = selectedDate === todayStr;
+
+  const summary = useMemo(
+    () => computeDailySummary(transactions, categories, settings.budget, selectedDate),
+    [transactions, categories, settings.budget, selectedDate],
+  );
+
+  const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const displayDate = formatDisplayDate(selectedDate);
+  const cardTheme = CARD_THEMES[settings.card.theme] ?? CARD_THEMES['cream-peach'];
+
+  // Compute day-has-spend map for mini calendar dots
+  const monthSpendDays = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const tx of transactions) {
+      if (tx.date.startsWith(calendarMonth)) {
+        const signed = tx.type === 'refund' ? -tx.amountCents : tx.amountCents;
+        map.set(tx.date, (map.get(tx.date) ?? 0) + signed);
+      }
+    }
+    return map;
+  }, [transactions, calendarMonth]);
+
+  // Bear mascot mood & playful micro-copy
+  const { bearMood, bearTip } = useMemo((): { bearMood: BearMood; bearTip: string } => {
+    if (summary.count === 0) {
+      return { bearMood: 'sleepy', bearTip: '今日零花销，真棒呀~' };
+    }
+    if (summary.dailyBudgetCents > 0) {
+      if (summary.dailyRemainingCents < 0) {
+        return { bearMood: 'warning', bearTip: '今天稍微超了一点点哦' };
+      }
+      if (summary.dailyUsedPercent >= 80) {
+        return { bearMood: 'warning', bearTip: '快到今日预算线啦~' };
+      }
+      if (summary.dailyUsedPercent >= 45) {
+        return { bearMood: 'calm', bearTip: '节奏稳稳的，继续保持' };
+      }
+    }
+    return { bearMood: 'happy', bearTip: '今日预算很充裕哟!' };
+  }, [summary]);
+
+  const handleToggleCalendar = () => {
+    if (!calendarOpen) {
+      setCalendarMonth(getMonthKey(selectedDate));
+    }
+    setCalendarOpen((prev) => !prev);
+  };
+
+  const dailyOver = summary.dailyRemainingCents < 0;
+  const monthOver = summary.monthlyRemainingCents < 0;
+
+  return (
+    <div className="space-y-4 pb-28">
+      {/* Top Brand + Cute Bank Card Badge */}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className="flex items-center gap-2 px-3 py-1.5 rounded-2xl border shadow-xs max-w-[235px]"
+            style={{
+              background: cardTheme.gradient,
+              borderColor: cardTheme.border,
+              color: cardTheme.textColor,
+            }}
+          >
+            <span
+              className="w-6 h-6 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: cardTheme.chipBg }}
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="text-[12px] font-bold truncate">
+                {settings.card.bankName}
+                {settings.card.cardAlias ? ` · ${settings.card.cardAlias}` : ''}
+              </div>
+              <div
+                className="text-[10px] font-semibold tracking-wider tabular-nums"
+                style={{ color: cardTheme.subTextColor }}
+              >
+                •••• {settings.card.lastFour || '0000'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Screenshot AI Import Button */}
+        <button
+          type="button"
+          onClick={onOpenScreenshotImport}
+          className="press-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-[#EFE1CF] text-[#6B4E3D] text-[12px] font-bold shadow-xs shrink-0"
+        >
+          <Camera className="w-3.5 h-3.5 text-[#EF8A6B]" />
+          <span>识图入账</span>
+        </button>
+      </div>
+
+      {/* Date Navigation Pill */}
+      <div className="flex items-center justify-between bg-white/85 border border-[#EFE3D2] rounded-2xl px-2 py-1.5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => onChangeDate(shiftDateStr(selectedDate, -1))}
+          className="press-bouncy w-9 h-9 rounded-xl flex items-center justify-center text-[#8F7B6D] hover:bg-[#FAF2E7]"
+          aria-label="前一天"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleCalendar}
+          className="press-bouncy flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[#FAF2E7]"
+        >
+          <Calendar className="w-4 h-4 text-[#EF8A6B]" />
+          <span className="text-[15px] font-extrabold text-[#47362B]">{displayDate.title}</span>
+          <span className="text-[12px] font-semibold text-[#9A8577]">{displayDate.weekday}</span>
+          {displayDate.relativeTag && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#FFE9DF] text-[#D96D4B]">
+              {displayDate.relativeTag}
+            </span>
+          )}
+        </button>
+
+        <div className="flex items-center gap-0.5">
+          {!isToday && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeDate(todayStr);
+                setCalendarOpen(false);
+              }}
+              className="press-bouncy px-2 py-1 rounded-xl text-[11px] font-bold text-[#D96D4B] bg-[#FFF1EA] mr-0.5"
+            >
+              回今天
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onChangeDate(shiftDateStr(selectedDate, 1))}
+            disabled={isToday}
+            className="press-bouncy w-9 h-9 rounded-xl flex items-center justify-center text-[#8F7B6D] hover:bg-[#FAF2E7] disabled:opacity-30"
+            aria-label="后一天"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Expandable Mini Calendar Drawer */}
+      {calendarOpen && (
+        <div className="card-cream rounded-3xl p-4 animate-pop-in">
+          <div className="flex items-center justify-between mb-3">
+            <button
+              type="button"
+              onClick={() => setCalendarMonth((m) => shiftMonthKey(m, -1))}
+              className="press-bouncy w-8 h-8 rounded-xl bg-[#FAF3E8] flex items-center justify-center text-[#7D6656]"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-[14px] font-extrabold text-[#47362B]">
+              {formatMonthTitle(calendarMonth)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCalendarMonth((m) => shiftMonthKey(m, 1))}
+              disabled={calendarMonth >= getMonthKey(todayStr)}
+              className="press-bouncy w-8 h-8 rounded-xl bg-[#FAF3E8] flex items-center justify-center text-[#7D6656] disabled:opacity-30"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#A59284] mb-1.5">
+            {['一', '二', '三', '四', '五', '六', '日'].map((w) => (
+              <div key={w} className="py-1">
+                {w}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {getMonthCalendarCells(calendarMonth).map((cell, idx) => {
+              if (!cell) return <div key={`blank-${idx}`} />;
+              const isSelected = cell === selectedDate;
+              const isFuture = cell > todayStr;
+              const spend = monthSpendDays.get(cell);
+              const dayNum = Number(cell.slice(-2));
+              return (
+                <button
+                  key={cell}
+                  type="button"
+                  disabled={isFuture}
+                  onClick={() => {
+                    onChangeDate(cell);
+                    setCalendarOpen(false);
+                  }}
+                  className={`press-bouncy relative flex flex-col items-center justify-center h-10 rounded-xl text-[13px] font-bold transition-colors ${
+                    isSelected
+                      ? 'bg-[#EF8A6B] text-white shadow-sm'
+                      : cell === todayStr
+                        ? 'bg-[#FFF0E8] text-[#D96D4B]'
+                        : 'text-[#47362B] hover:bg-[#FAF2E7]'
+                  } disabled:opacity-30`}
+                >
+                  <span>{dayNum}</span>
+                  {spend !== undefined && spend !== 0 && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
+                        isSelected ? 'bg-white/90' : spend > 0 ? 'bg-[#EF8A6B]' : 'bg-[#59A888]'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Hero Daily Summary Card */}
+      <div className="card-cream rounded-[28px] p-5 relative overflow-hidden">
+        {/* Soft decorative cream blobs */}
+        <div
+          className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-45"
+          style={{ background: 'radial-gradient(circle, #FFE5D4 0%, transparent 70%)' }}
+        />
+
+        <div className="flex items-start justify-between gap-2 relative">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#9A8577]">
+              <span>{isToday ? '今日净支出' : '当日净支出'}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#F7EFE4] text-[#7D6656] text-[10px]">
+                {summary.count} 笔
+              </span>
+              {summary.refundCents > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#E2F5EC] text-[#3F8E6F] text-[10px]">
+                  已冲减 ¥{formatCents(summary.refundCents, { trimZero: true })}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-1.5 flex items-baseline gap-1 text-[#47362B] tabular-nums">
+              <span className="text-[20px] font-extrabold text-[#B08A72]">¥</span>
+              <span className="text-[36px] leading-none font-black tracking-tight">
+                {formatCentsWithComma(summary.netCents)}
+              </span>
+            </div>
+
+            {/* Yesterday comparison badge */}
+            <div className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF3E8] text-[#7C6556]">
+              {summary.diffVsYesterdayCents === 0 ? (
+                <span>与前一日支出持平</span>
+              ) : summary.diffVsYesterdayCents < 0 ? (
+                <>
+                  <TrendingDown className="w-3.5 h-3.5 text-[#59A888]" />
+                  <span>
+                    比前一日少花{' '}
+                    <strong className="text-[#459575] tabular-nums">
+                      ¥{formatCents(Math.abs(summary.diffVsYesterdayCents), { trimZero: true })}
+                    </strong>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <TrendingUp className="w-3.5 h-3.5 text-[#E57D61]" />
+                  <span>
+                    比前一日多花{' '}
+                    <strong className="text-[#D9694C] tabular-nums">
+                      ¥{formatCents(summary.diffVsYesterdayCents, { trimZero: true })}
+                    </strong>
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Cute Reactive Cream Bear Mascot */}
+          <div className="flex flex-col items-center shrink-0 -mt-1">
+            <CreamBearMascot mood={bearMood} size={74} className="animate-float" />
+            <span className="text-[10px] font-bold text-[#9A7A64] bg-[#FFF4E8] border border-[#F3DFCA] px-2 py-0.5 rounded-full -mt-1 whitespace-nowrap">
+              {bearTip}
+            </span>
+          </div>
+        </div>
+
+        {/* Dual Remaining Budget Cards: Daily + Monthly */}
+        <div className="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-dashed border-[#EFE2D0]">
+          {/* Daily Remaining Budget */}
+          <div className="rounded-2xl bg-[#FBF6EE] border border-[#F1E5D5] p-3">
+            <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#8F7B6D] whitespace-nowrap">
+              <span>{dailyOver ? '今日超支' : '今日剩余'}</span>
+              <span className="text-[10px] text-[#B39E8E] tabular-nums">
+                额 ¥{formatCents(summary.dailyBudgetCents, { trimZero: true })}
+              </span>
+            </div>
+            <div
+              className={`mt-1 text-[18px] font-black tabular-nums ${
+                dailyOver ? 'text-[#E26D6D]' : 'text-[#47362B]'
+              }`}
+            >
+              {dailyOver ? '-' : ''}¥
+              {formatCents(Math.abs(summary.dailyRemainingCents), { trimZero: true })}
+            </div>
+            <div className="mt-2 h-2 rounded-full bg-[#EFE3D2] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, summary.dailyUsedPercent)}%`,
+                  background: dailyOver
+                    ? '#E26D6D'
+                    : summary.dailyUsedPercent >= 80
+                      ? '#F2A950'
+                      : '#68B897',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Monthly Remaining Budget */}
+          <div className="rounded-2xl bg-[#FBF6EE] border border-[#F1E5D5] p-3">
+            <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#8F7B6D] whitespace-nowrap">
+              <span>{monthOver ? '本月超支' : '本月剩余'}</span>
+              <span className="text-[10px] text-[#B39E8E] tabular-nums">
+                额 ¥{formatCents(summary.monthlyBudgetCents, { trimZero: true })}
+              </span>
+            </div>
+            <div
+              className={`mt-1 text-[18px] font-black tabular-nums ${
+                monthOver ? 'text-[#E26D6D]' : 'text-[#47362B]'
+              }`}
+            >
+              {monthOver ? '-' : ''}¥
+              {formatCents(Math.abs(summary.monthlyRemainingCents), { trimZero: true })}
+            </div>
+            <div className="mt-2 h-2 rounded-full bg-[#EFE3D2] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, summary.monthlyUsedPercent)}%`,
+                  background: monthOver
+                    ? '#E26D6D'
+                    : summary.monthlyUsedPercent >= 80
+                      ? '#F2A950'
+                      : '#EF9C7C',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Category Distribution Card (only when there is positive spending today) */}
+      {summary.categoryStats.some((s) => s.netCents > 0) && (
+        <div className="card-cream rounded-[24px] p-4">
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-[13px] font-extrabold text-[#47362B] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#EF8A6B]" />
+              <span>当日大类占比</span>
+            </h2>
+            <span className="text-[11px] font-semibold text-[#A59284]">
+              共 {summary.categoryStats.length} 个大类
+            </span>
+          </div>
+
+          {/* Pastel stacked progress bar */}
+          <div className="h-3 rounded-full bg-[#F5EDE1] overflow-hidden flex gap-0.5 p-0.5">
+            {summary.categoryStats
+              .filter((s) => s.netCents > 0)
+              .map((stat) => (
+                <div
+                  key={stat.category.id}
+                  style={{
+                    width: `${Math.max(4, stat.percent)}%`,
+                    backgroundColor: stat.category.color,
+                  }}
+                  className="h-full rounded-full transition-all duration-300"
+                  title={`${stat.category.name} ${Math.round(stat.percent)}%`}
+                />
+              ))}
+          </div>
+
+          {/* Category pill breakdown */}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {summary.categoryStats
+              .filter((s) => s.netCents > 0)
+              .map((stat) => (
+                <div
+                  key={stat.category.id}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                  style={{
+                    backgroundColor: stat.category.bgColor,
+                    color: stat.category.color,
+                  }}
+                >
+                  <span>{stat.category.name}</span>
+                  <span className="tabular-nums opacity-90">
+                    ¥{formatCents(stat.netCents, { trimZero: true })}
+                  </span>
+                  <span className="text-[10px] opacity-75 tabular-nums">
+                    {Math.round(stat.percent)}%
+                  </span>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Daily Transaction List */}
+      <div className="card-cream rounded-[24px] p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-[13px] font-extrabold text-[#47362B]">
+            {isToday ? '今日支出明细' : `${displayDate.title} 支出明细`}
+          </h2>
+          {summary.count > 0 && (
+            <span className="text-[11px] font-semibold text-[#A59284]">点击条目可微调</span>
+          )}
+        </div>
+
+        {summary.transactions.length === 0 ? (
+          <div className="py-7 flex flex-col items-center text-center">
+            <CreamBearMascot mood="sleepy" size={76} />
+            <p className="mt-2 text-[14px] font-extrabold text-[#6B5445]">
+              {isToday ? '今天还没有花钱记录哦' : '这一天没有记录支出'}
+            </p>
+            <p className="mt-1 text-[12px] text-[#A59284]">
+              可以随手记一笔，或晚上截张账单图一键导入
+            </p>
+            <div className="mt-4 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onOpenAdd}
+                className="press-bouncy inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-bold shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                <span>手动记一笔</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenScreenshotImport}
+                className="press-bouncy inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#FFF2EA] text-[#D96D4B] border border-[#F7D7C7] text-[13px] font-bold"
+              >
+                <Camera className="w-4 h-4" />
+                <span>截图批量导入</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#F5EDE1]">
+            {summary.transactions.map((tx) => {
+              const cat = catMap.get(tx.categoryId) ?? {
+                id: 'other',
+                name: '其他',
+                icon: 'other' as const,
+                color: '#8F8275',
+                bgColor: '#EFEAE2',
+                order: 99,
+              };
+              const isRefund = tx.type === 'refund';
+              return (
+                <button
+                  key={tx.id}
+                  type="button"
+                  onClick={() => onEditTransaction(tx)}
+                  className="press-bouncy w-full py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: cat.bgColor }}
+                    >
+                      <CategoryGlyph icon={cat.icon} color={cat.color} size={22} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-extrabold text-[#47362B] truncate">
+                        {tx.note || cat.name}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#A59284] flex-wrap">
+                        <span>{cat.name}</span>
+                        <span>·</span>
+                        <span className="tabular-nums">{tx.time}</span>
+                        {isRefund && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#E2F5EC] text-[#3F8E6F]">
+                            <RotateCcw className="w-2.5 h-2.5" />
+                            退款
+                          </span>
+                        )}
+                        {tx.source === 'screenshot' && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#F5ECFA] text-[#8E65BF]">
+                            识图
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`text-[16px] font-black tabular-nums shrink-0 ${
+                      isRefund ? 'text-[#489A78]' : 'text-[#47362B]'
+                    }`}
+                  >
+                    {isRefund ? '+' : '-'}¥{formatCents(tx.amountCents)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

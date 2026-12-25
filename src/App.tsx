@@ -1,0 +1,276 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { BarChart3, Camera, NotebookPen, Plus, Settings } from 'lucide-react';
+import type { AiVisionConfig, AppSettings, BackupPayload, Category, Transaction } from './types';
+import { getMonthKey, getTodayStr } from './utils/date';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_SETTINGS,
+  deleteTransactionById,
+  loadAllData,
+  persistCategories,
+  persistSettings,
+  replaceAllData,
+  upsertTransaction,
+  upsertTransactionsBatch,
+} from './utils/storage';
+import { AddExpenseSheet } from './components/AddExpenseSheet';
+import { DailyDashboard } from './components/DailyDashboard';
+import { MonthlyView } from './components/MonthlyView';
+import { ScreenshotImportModal } from './components/ScreenshotImportModal';
+import { SettingsView } from './components/SettingsView';
+
+type TabKey = 'daily' | 'monthly' | 'settings';
+
+export const App: React.FC = () => {
+  const [ready, setReady] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabKey>('daily');
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayStr());
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => getMonthKey(getTodayStr()));
+
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [screenshotOpen, setScreenshotOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2400);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    loadAllData()
+      .then((data) => {
+        setTransactions(data.transactions);
+        setCategories(data.categories);
+        setSettings(data.settings);
+      })
+      .finally(() => setReady(true));
+  }, []);
+
+  const handleSaveTransaction = async (tx: Transaction) => {
+    await upsertTransaction(tx);
+    setTransactions((prev) => {
+      const exists = prev.some((item) => item.id === tx.id);
+      return exists ? prev.map((item) => (item.id === tx.id ? tx : item)) : [tx, ...prev];
+    });
+    setSelectedDate(tx.date);
+    setSelectedMonth(getMonthKey(tx.date));
+    showToast(editingTx ? '已更新这条账目' : tx.type === 'refund' ? '已记一笔退款冲减' : '记好啦 ✨');
+  };
+
+  const handleDeleteTransaction = async (id: string) => {
+    await deleteTransactionById(id);
+    setTransactions((prev) => prev.filter((item) => item.id !== id));
+    showToast('已删除该条记录');
+  };
+
+  const handleImportBatch = async (txs: Transaction[]) => {
+    await upsertTransactionsBatch(txs);
+    setTransactions((prev) => [...txs, ...prev]);
+    if (txs[0]?.date) {
+      setSelectedDate(txs[0].date);
+      setSelectedMonth(getMonthKey(txs[0].date));
+      setActiveTab('daily');
+    }
+    showToast(`已批量入账 ${txs.length} 笔 ✨`);
+  };
+
+  const handleSaveSettings = async (next: AppSettings) => {
+    await persistSettings(next);
+    setSettings(next);
+  };
+
+  const handleUpdateAiConfig = async (aiVision: AiVisionConfig) => {
+    const next: AppSettings = { ...settings, aiVision };
+    await persistSettings(next);
+    setSettings(next);
+  };
+
+  const handleSaveCategories = async (next: Category[]) => {
+    await persistCategories(next);
+    setCategories(next);
+  };
+
+  const handleRestoreBackup = async (payload: BackupPayload) => {
+    await replaceAllData(payload);
+    setTransactions(payload.transactions);
+    setCategories(payload.categories);
+    setSettings(payload.settings);
+  };
+
+  if (!ready) {
+    return (
+      <div className="cream-journal-bg min-h-dvh flex items-center justify-center text-[#9A8577] text-[14px] font-bold">
+        正在打开糯米小账...
+      </div>
+    );
+  }
+
+  return (
+    <div className="cream-journal-bg min-h-dvh">
+      {/* Global Soft Toast */}
+      {toast && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] safe-top pointer-events-none">
+          <div className="px-4 py-2 rounded-full bg-[#47362B] text-[#FFF9F2] text-[12px] font-extrabold shadow-lg animate-pop-in">
+            {toast}
+          </div>
+        </div>
+      )}
+
+      {/* Centered Mobile Shell */}
+      <main className="max-w-[440px] mx-auto px-4 safe-top min-h-dvh">
+        {activeTab === 'daily' && (
+          <DailyDashboard
+            selectedDate={selectedDate}
+            onChangeDate={(d) => {
+              setSelectedDate(d);
+              setSelectedMonth(getMonthKey(d));
+            }}
+            transactions={transactions}
+            categories={categories}
+            settings={settings}
+            onOpenAdd={() => {
+              setEditingTx(null);
+              setAddSheetOpen(true);
+            }}
+            onEditTransaction={(tx) => {
+              setEditingTx(tx);
+              setAddSheetOpen(true);
+            }}
+            onOpenScreenshotImport={() => setScreenshotOpen(true)}
+          />
+        )}
+
+        {activeTab === 'monthly' && (
+          <MonthlyView
+            monthKey={selectedMonth}
+            onChangeMonth={setSelectedMonth}
+            transactions={transactions}
+            categories={categories}
+            settings={settings}
+            onJumpToDate={(dateStr) => {
+              setSelectedDate(dateStr);
+              setActiveTab('daily');
+            }}
+          />
+        )}
+
+        {activeTab === 'settings' && (
+          <SettingsView
+            settings={settings}
+            categories={categories}
+            transactions={transactions}
+            onSaveSettings={handleSaveSettings}
+            onSaveCategories={handleSaveCategories}
+            onRestoreBackup={handleRestoreBackup}
+            onToast={showToast}
+          />
+        )}
+      </main>
+
+      {/* Symmetrical Frosted Cream Bottom Dock */}
+      <nav
+        aria-label="底部导航"
+        className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none"
+      >
+        <div className="max-w-[440px] mx-auto px-4 pb-3 safe-bottom">
+          <div className="pointer-events-auto relative bg-white/90 backdrop-blur-md border border-[#EFE2D0] rounded-[28px] px-2 py-1.5 shadow-[0_10px_30px_-10px_rgba(125,90,58,0.22)] grid grid-cols-5 items-center">
+            <button
+              type="button"
+              onClick={() => setActiveTab('daily')}
+              className={`press-bouncy flex flex-col items-center py-1.5 rounded-2xl ${
+                activeTab === 'daily' ? 'text-[#E57D5D]' : 'text-[#A08C7D]'
+              }`}
+            >
+              <NotebookPen className="w-5 h-5" />
+              <span className="text-[10px] font-extrabold mt-0.5">今日</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('monthly')}
+              className={`press-bouncy flex flex-col items-center py-1.5 rounded-2xl ${
+                activeTab === 'monthly' ? 'text-[#E57D5D]' : 'text-[#A08C7D]'
+              }`}
+            >
+              <BarChart3 className="w-5 h-5" />
+              <span className="text-[10px] font-extrabold mt-0.5">月度</span>
+            </button>
+
+            {/* Center Raised Cute '+' Button */}
+            <div className="flex justify-center -mt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTx(null);
+                  setAddSheetOpen(true);
+                }}
+                className="press-bouncy w-14 h-14 rounded-full bg-gradient-to-br from-[#F49B7C] to-[#E67757] text-white shadow-[0_10px_20px_-6px_rgba(230,119,87,0.65)] border-4 border-[#FBF7F0] flex items-center justify-center"
+                aria-label="记一笔"
+              >
+                <Plus className="w-7 h-7 stroke-[2.8]" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setScreenshotOpen(true)}
+              className="press-bouncy flex flex-col items-center py-1.5 rounded-2xl text-[#A08C7D] hover:text-[#E57D5D]"
+            >
+              <Camera className="w-5 h-5" />
+              <span className="text-[10px] font-extrabold mt-0.5">识图</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('settings')}
+              className={`press-bouncy flex flex-col items-center py-1.5 rounded-2xl ${
+                activeTab === 'settings' ? 'text-[#E57D5D]' : 'text-[#A08C7D]'
+              }`}
+            >
+              <Settings className="w-5 h-5" />
+              <span className="text-[10px] font-extrabold mt-0.5">设置</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Manual Fast Entry / Edit Drawer */}
+      <AddExpenseSheet
+        open={addSheetOpen}
+        defaultDate={selectedDate}
+        editingTx={editingTx}
+        categories={categories}
+        transactions={transactions}
+        onClose={() => {
+          setAddSheetOpen(false);
+          setEditingTx(null);
+        }}
+        onSave={handleSaveTransaction}
+        onDelete={handleDeleteTransaction}
+      />
+
+      {/* AI Screenshot Batch Import Modal */}
+      <ScreenshotImportModal
+        open={screenshotOpen}
+        targetDate={selectedDate}
+        categories={categories}
+        aiConfig={settings.aiVision}
+        onUpdateAiConfig={handleUpdateAiConfig}
+        onImportBatch={handleImportBatch}
+        onClose={() => setScreenshotOpen(false)}
+      />
+    </div>
+  );
+};
+
+export default App;

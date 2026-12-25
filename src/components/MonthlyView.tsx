@@ -1,0 +1,283 @@
+import React, { useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import type { AppSettings, Category, Transaction } from '../types';
+import { computeMonthlySummary, getEffectiveDailyBudgetCents } from '../utils/budget';
+import {
+  formatMonthTitle,
+  getDaysInMonthKey,
+  getMonthKey,
+  getTodayStr,
+  shiftMonthKey,
+} from '../utils/date';
+import { formatCents, formatCentsWithComma } from '../utils/money';
+import { CategoryGlyph, CreamBearMascot } from './CuteIcons';
+
+interface MonthlyViewProps {
+  monthKey: string;
+  onChangeMonth: (monthKey: string) => void;
+  transactions: Transaction[];
+  categories: Category[];
+  settings: AppSettings;
+  onJumpToDate: (dateStr: string) => void;
+}
+
+export const MonthlyView: React.FC<MonthlyViewProps> = ({
+  monthKey,
+  onChangeMonth,
+  transactions,
+  categories,
+  settings,
+  onJumpToDate,
+}) => {
+  const currentMonthKey = getMonthKey(getTodayStr());
+
+  const summary = useMemo(
+    () => computeMonthlySummary(transactions, categories, settings.budget, monthKey),
+    [transactions, categories, settings.budget, monthKey],
+  );
+
+  const dailyBudgetCents = useMemo(
+    () => getEffectiveDailyBudgetCents(settings.budget, monthKey),
+    [settings.budget, monthKey],
+  );
+
+  const daysInMonth = getDaysInMonthKey(monthKey);
+  const dailyBars = useMemo(() => {
+    const items: Array<{ day: number; dateStr: string; cents: number }> = [];
+    let maxCents = Math.max(dailyBudgetCents, 1000);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${monthKey}-${String(d).padStart(2, '0')}`;
+      const cents = Math.max(0, summary.dailyTotalsMap[dateStr] ?? 0);
+      if (cents > maxCents) maxCents = cents;
+      items.push({ day: d, dateStr, cents });
+    }
+    return { items, maxCents };
+  }, [daysInMonth, monthKey, summary.dailyTotalsMap, dailyBudgetCents]);
+
+  const monthOver = summary.monthlyRemainingCents < 0;
+  const mood =
+    summary.count === 0
+      ? 'sleepy'
+      : monthOver || summary.monthlyUsedPercent >= 85
+        ? 'warning'
+        : summary.monthlyUsedPercent >= 50
+          ? 'calm'
+          : 'happy';
+
+  return (
+    <div className="space-y-4 pb-28">
+      {/* Month Switcher */}
+      <div className="flex items-center justify-between bg-white/85 border border-[#EFE3D2] rounded-2xl px-2 py-1.5 shadow-xs mt-1">
+        <button
+          type="button"
+          onClick={() => onChangeMonth(shiftMonthKey(monthKey, -1))}
+          className="press-bouncy w-9 h-9 rounded-xl flex items-center justify-center text-[#8F7B6D] hover:bg-[#FAF2E7]"
+          aria-label="上个月"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+
+        <div className="text-[15px] font-black text-[#47362B]">{formatMonthTitle(monthKey)} 账单总计</div>
+
+        <button
+          type="button"
+          onClick={() => onChangeMonth(shiftMonthKey(monthKey, 1))}
+          disabled={monthKey >= currentMonthKey}
+          className="press-bouncy w-9 h-9 rounded-xl flex items-center justify-center text-[#8F7B6D] hover:bg-[#FAF2E7] disabled:opacity-30"
+          aria-label="下个月"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Hero Monthly Summary Card */}
+      <div className="card-cream rounded-[28px] p-5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <div className="text-[12px] font-bold text-[#9A8577]">
+              本月净支出 · 共 {summary.count} 笔
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1 text-[#47362B] tabular-nums">
+              <span className="text-[18px] font-extrabold text-[#B08A72]">¥</span>
+              <span className="text-[34px] leading-none font-black tracking-tight">
+                {formatCentsWithComma(summary.netCents)}
+              </span>
+            </div>
+            {summary.refundCents > 0 && (
+              <div className="mt-2 inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E2F5EC] text-[#3F8E6F]">
+                本月累计退款冲减 ¥{formatCents(summary.refundCents, { trimZero: true })}
+              </div>
+            )}
+          </div>
+          <CreamBearMascot mood={mood} size={68} />
+        </div>
+
+        {/* Monthly Budget Bar */}
+        <div className="mt-4 rounded-2xl bg-[#FBF6EE] border border-[#F1E5D5] p-3.5">
+          <div className="flex items-center justify-between text-[12px] font-bold">
+            <span className="text-[#8F7B6D]">
+              {monthOver ? '本月已超预算' : '本月剩余预算'}
+            </span>
+            <span
+              className={`text-[15px] font-black tabular-nums ${
+                monthOver ? 'text-[#E26D6D]' : 'text-[#47362B]'
+              }`}
+            >
+              {monthOver ? '-' : ''}¥
+              {formatCents(Math.abs(summary.monthlyRemainingCents), { trimZero: true })}
+              <span className="text-[11px] font-semibold text-[#A59284] ml-1">
+                / ¥{formatCents(summary.monthlyBudgetCents, { trimZero: true })}
+              </span>
+            </span>
+          </div>
+          <div className="mt-2 h-2.5 rounded-full bg-[#EFE3D2] overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${Math.min(100, summary.monthlyUsedPercent)}%`,
+                background: monthOver
+                  ? '#E26D6D'
+                  : summary.monthlyUsedPercent >= 80
+                    ? '#F2A950'
+                    : '#EF9C7C',
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Mini Metrics Row */}
+        <div className="grid grid-cols-2 gap-2.5 mt-3">
+          <div className="rounded-2xl bg-[#FAF3E8] px-3.5 py-2.5">
+            <div className="text-[11px] font-bold text-[#9A8577]">记账天数</div>
+            <div className="mt-0.5 text-[18px] font-black text-[#47362B] tabular-nums">
+              {summary.activeDays} <span className="text-[12px] font-bold text-[#9A8577]">天</span>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-[#FAF3E8] px-3.5 py-2.5">
+            <div className="text-[11px] font-bold text-[#9A8577]">消费日均</div>
+            <div className="mt-0.5 text-[18px] font-black text-[#47362B] tabular-nums">
+              ¥{formatCents(summary.avgPerActiveDayCents, { trimZero: true })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Daily Spend Bar Chart */}
+      <div className="card-cream rounded-[24px] p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[13px] font-extrabold text-[#47362B] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#EF8A6B]" />
+            <span>每日支出走势</span>
+          </h3>
+          <span className="text-[11px] font-semibold text-[#A59284]">点柱子直达当天明细</span>
+        </div>
+
+        <div className="relative h-32 flex items-end gap-[3px] pt-4 pb-5">
+          {/* Daily budget dashed line */}
+          {dailyBudgetCents > 0 && (
+            <div
+              className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[#E6B89C]"
+              style={{
+                bottom: `${20 + (dailyBudgetCents / dailyBars.maxCents) * 88}px`,
+              }}
+            >
+              <span className="absolute -top-4 right-0 text-[9px] font-bold text-[#C58A67] bg-[#FBF7F0] px-1 rounded">
+                日预算 ¥{formatCents(dailyBudgetCents, { trimZero: true })}
+              </span>
+            </div>
+          )}
+
+          {dailyBars.items.map((bar) => {
+            const heightPx =
+              bar.cents > 0 ? Math.max(6, Math.round((bar.cents / dailyBars.maxCents) * 88)) : 3;
+            const overDaily = dailyBudgetCents > 0 && bar.cents > dailyBudgetCents;
+            const showLabel =
+              bar.day === 1 ||
+              (bar.day % 5 === 0 && daysInMonth - bar.day >= 3) ||
+              bar.day === daysInMonth;
+            return (
+              <button
+                key={bar.dateStr}
+                type="button"
+                onClick={() => onJumpToDate(bar.dateStr)}
+                className="flex-1 flex flex-col items-center justify-end h-full group relative"
+                title={`${bar.dateStr}: ¥${formatCents(bar.cents)}`}
+              >
+                <div
+                  className="w-full rounded-t-full transition-all group-hover:opacity-80"
+                  style={{
+                    height: `${heightPx}px`,
+                    backgroundColor:
+                      bar.cents === 0
+                        ? '#EFE5D8'
+                        : overDaily
+                          ? '#E26D6D'
+                          : '#EF9C7C',
+                  }}
+                />
+                {showLabel && (
+                  <span className="absolute -bottom-0.5 text-[9px] font-bold text-[#A59284] tabular-nums">
+                    {bar.day}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Monthly Category Ranking */}
+      <div className="card-cream rounded-[24px] p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[13px] font-extrabold text-[#47362B]">本月大类支出排行</h3>
+          <span className="text-[11px] font-semibold text-[#A59284]">按净支出排序</span>
+        </div>
+
+        {summary.categoryStats.length === 0 ? (
+          <div className="py-8 text-center text-[13px] font-semibold text-[#A59284]">
+            本月还没有消费记录哦
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {summary.categoryStats.map((stat) => (
+              <div key={stat.category.id} className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: stat.category.bgColor }}
+                >
+                  <CategoryGlyph
+                    icon={stat.category.icon}
+                    color={stat.category.color}
+                    size={20}
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between text-[13px]">
+                    <div className="font-extrabold text-[#47362B] flex items-center gap-1.5">
+                      <span>{stat.category.name}</span>
+                      <span className="text-[11px] font-semibold text-[#A59284]">
+                        {stat.count} 笔 · {Math.round(stat.percent)}%
+                      </span>
+                    </div>
+                    <span className="font-black text-[#47362B] tabular-nums">
+                      ¥{formatCents(stat.netCents)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 rounded-full bg-[#F5EDE1] overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(4, stat.percent)}%`,
+                        backgroundColor: stat.category.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

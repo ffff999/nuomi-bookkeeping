@@ -1,0 +1,581 @@
+import React, { useRef, useState } from 'react';
+import {
+  BellRing,
+  Check,
+  CreditCard,
+  Download,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wallet,
+} from 'lucide-react';
+import type {
+  AiProviderPreset,
+  AppSettings,
+  BackupPayload,
+  CardThemeKey,
+  Category,
+  CategoryIconKey,
+  Transaction,
+} from '../types';
+import { AI_PROVIDER_PRESETS } from '../utils/aiVision';
+import { getDaysInMonthKey, getMonthKey, getTodayStr } from '../utils/date';
+import { formatCents, yuanToCents } from '../utils/money';
+import {
+  buildBackupJson,
+  buildTransactionsCsv,
+  downloadTextFile,
+  generateId,
+  parseBackupJson,
+} from '../utils/storage';
+import {
+  CARD_THEMES,
+  CATEGORY_COLOR_SWATCHES,
+  CATEGORY_ICON_KEYS,
+  CategoryGlyph,
+} from './CuteIcons';
+
+interface SettingsViewProps {
+  settings: AppSettings;
+  categories: Category[];
+  transactions: Transaction[];
+  onSaveSettings: (next: AppSettings) => Promise<void>;
+  onSaveCategories: (next: Category[]) => Promise<void>;
+  onRestoreBackup: (payload: BackupPayload) => Promise<void>;
+  onToast: (msg: string) => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  settings,
+  categories,
+  transactions,
+  onSaveSettings,
+  onSaveCategories,
+  onRestoreBackup,
+  onToast,
+}) => {
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [bankName, setBankName] = useState(settings.card.bankName);
+  const [cardAlias, setCardAlias] = useState(settings.card.cardAlias);
+  const [lastFour, setLastFour] = useState(settings.card.lastFour);
+  const [cardTheme, setCardTheme] = useState<CardThemeKey>(settings.card.theme);
+
+  const [monthlyBudgetYuan, setMonthlyBudgetYuan] = useState(
+    formatCents(settings.budget.monthlyBudgetCents, { trimZero: true }),
+  );
+  const [useCustomDaily, setUseCustomDaily] = useState(
+    settings.budget.customDailyBudgetCents !== null,
+  );
+  const [dailyBudgetYuan, setDailyBudgetYuan] = useState(
+    settings.budget.customDailyBudgetCents !== null
+      ? formatCents(settings.budget.customDailyBudgetCents, { trimZero: true })
+      : formatCents(
+          Math.round(
+            settings.budget.monthlyBudgetCents / getDaysInMonthKey(getMonthKey(getTodayStr())),
+          ),
+          { trimZero: true },
+        ),
+  );
+
+  // AI Vision Config
+  const [aiPreset, setAiPreset] = useState<AiProviderPreset>(settings.aiVision.preset);
+  const [aiBaseUrl, setAiBaseUrl] = useState(settings.aiVision.baseUrl);
+  const [aiModel, setAiModel] = useState(settings.aiVision.model);
+  const [aiKey, setAiKey] = useState(settings.aiVision.apiKey);
+  const [showKey, setShowKey] = useState(false);
+
+  // Category Editor
+  const [addingCat, setAddingCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatIcon, setNewCatIcon] = useState<CategoryIconKey>('beauty');
+  const [newCatSwatchIdx, setNewCatSwatchIdx] = useState(0);
+
+  const daysThisMonth = getDaysInMonthKey(getMonthKey(getTodayStr()));
+  const autoDailyPreview = Math.round(yuanToCents(monthlyBudgetYuan) / daysThisMonth);
+
+  const handleSaveCardAndBudget = async () => {
+    const monthlyCents = Math.max(0, yuanToCents(monthlyBudgetYuan));
+    const customDailyCents = useCustomDaily ? Math.max(0, yuanToCents(dailyBudgetYuan)) : null;
+
+    await onSaveSettings({
+      ...settings,
+      card: {
+        bankName: bankName.trim() || '我的银行卡',
+        cardAlias: cardAlias.trim(),
+        lastFour: lastFour.replace(/\D/g, '').slice(0, 4),
+        theme: cardTheme,
+      },
+      budget: {
+        monthlyBudgetCents: monthlyCents,
+        customDailyBudgetCents: customDailyCents,
+      },
+    });
+    onToast('卡片与预算设置已保存');
+  };
+
+  const handlePresetSwitch = (preset: AiProviderPreset) => {
+    setAiPreset(preset);
+    const info = AI_PROVIDER_PRESETS.find((p) => p.preset === preset);
+    if (info && preset !== 'custom') {
+      setAiBaseUrl(info.baseUrl);
+      setAiModel(info.defaultModel);
+    }
+  };
+
+  const handleSaveAiConfig = async () => {
+    await onSaveSettings({
+      ...settings,
+      aiVision: {
+        preset: aiPreset,
+        baseUrl: aiBaseUrl.trim(),
+        model: aiModel.trim(),
+        apiKey: aiKey.trim(),
+      },
+    });
+    onToast('AI 识图配置已保存在本地');
+  };
+
+  const handleAddCategory = async () => {
+    const trimmed = newCatName.trim();
+    if (!trimmed) return;
+    const swatch = CATEGORY_COLOR_SWATCHES[newCatSwatchIdx] ?? CATEGORY_COLOR_SWATCHES[0];
+    const next: Category[] = [
+      ...categories,
+      {
+        id: `cat_${generateId().slice(0, 8)}`,
+        name: trimmed.slice(0, 8),
+        icon: newCatIcon,
+        color: swatch.color,
+        bgColor: swatch.bgColor,
+        order: categories.length,
+      },
+    ];
+    await onSaveCategories(next);
+    setNewCatName('');
+    setAddingCat(false);
+    onToast(`已新增大类「${trimmed}」`);
+  };
+
+  const handleDeleteCategory = async (catId: string) => {
+    if (categories.length <= 2) {
+      onToast('至少保留 2 个支出大类哦');
+      return;
+    }
+    const next = categories
+      .filter((c) => c.id !== catId)
+      .map((c, idx) => ({ ...c, order: idx }));
+    await onSaveCategories(next);
+    onToast('已移除该大类');
+  };
+
+  const handleExportJson = () => {
+    const content = buildBackupJson(settings, categories, transactions);
+    downloadTextFile(`nuomi-backup-${getTodayStr()}.json`, content, 'application/json');
+    onToast('已导出 JSON 全量备份');
+  };
+
+  const handleExportCsv = () => {
+    const content = buildTransactionsCsv(transactions, categories);
+    downloadTextFile(`nuomi-bills-${getTodayStr()}.csv`, content, 'text/csv;charset=utf-8');
+    onToast('已导出 CSV 表格（Excel 可直接打开）');
+  };
+
+  const handleImportJson = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const payload = parseBackupJson(text);
+      await onRestoreBackup(payload);
+      onToast(`已恢复 ${payload.transactions.length} 笔账单记录`);
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : '导入失败');
+    } finally {
+      if (restoreInputRef.current) restoreInputRef.current.value = '';
+    }
+  };
+
+  const previewTheme = CARD_THEMES[cardTheme] ?? CARD_THEMES['cream-peach'];
+
+  return (
+    <div className="space-y-4 pb-28 pt-1">
+      <h1 className="text-[18px] font-black text-[#47362B] px-1">小账本设置</h1>
+
+      {/* 1. Bank Card Profile + Budget Settings */}
+      <div className="card-cream rounded-[26px] p-4 space-y-4">
+        <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
+          <CreditCard className="w-4 h-4 text-[#EF8A6B]" />
+          <span>专属银行卡名片 & 预算线</span>
+        </div>
+
+        {/* Live Card Preview */}
+        <div
+          className="rounded-2xl p-4 border shadow-xs flex items-center justify-between"
+          style={{
+            background: previewTheme.gradient,
+            borderColor: previewTheme.border,
+            color: previewTheme.textColor,
+          }}
+        >
+          <div>
+            <div className="text-[14px] font-black">
+              {bankName || '我的银行卡'}
+              {cardAlias ? ` · ${cardAlias}` : ''}
+            </div>
+            <div
+              className="mt-1 text-[12px] font-bold tracking-widest tabular-nums"
+              style={{ color: previewTheme.subTextColor }}
+            >
+              •••• •••• •••• {lastFour || '0000'}
+            </div>
+          </div>
+          <span
+            className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold"
+            style={{ background: previewTheme.chipBg }}
+          >
+            单卡专属
+          </span>
+        </div>
+
+        {/* Card Theme Dots */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {(Object.keys(CARD_THEMES) as CardThemeKey[]).map((key) => {
+            const t = CARD_THEMES[key];
+            const active = cardTheme === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setCardTheme(key)}
+                className={`press-bouncy shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border ${
+                  active ? 'ring-2 ring-[#EF8A6B]/50' : ''
+                }`}
+                style={{
+                  background: t.gradient,
+                  borderColor: t.border,
+                  color: t.textColor,
+                }}
+              >
+                {t.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <input
+            type="text"
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            placeholder="银行名称"
+            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+          />
+          <input
+            type="text"
+            value={cardAlias}
+            onChange={(e) => setCardAlias(e.target.value)}
+            placeholder="卡片昵称"
+            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+          />
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            value={lastFour}
+            onChange={(e) => setLastFour(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            placeholder="尾号4位"
+            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+          />
+        </div>
+
+        {/* Budget Inputs */}
+        <div className="pt-2 border-t border-dashed border-[#EFE3D2] space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
+              <Wallet className="w-4 h-4 text-[#EF8A6B]" />
+              <span>每月预算（元）</span>
+            </div>
+            <input
+              type="number"
+              inputMode="decimal"
+              value={monthlyBudgetYuan}
+              onChange={(e) => setMonthlyBudgetYuan(e.target.value)}
+              className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[13px] font-bold text-[#5C4638]">单独微调每日预算</div>
+              <div className="text-[11px] font-semibold text-[#A59284]">
+                {useCustomDaily
+                  ? '当前按下方自定义固定日额计算'
+                  : `关闭时自动按本月均摊：¥${formatCents(autoDailyPreview, { trimZero: true })}/天`}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUseCustomDaily((v) => !v)}
+              className={`w-12 h-7 rounded-full p-1 transition-colors ${
+                useCustomDaily ? 'bg-[#EF8A6B]' : 'bg-[#E2D5C5]'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                  useCustomDaily ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {useCustomDaily && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12px] font-bold text-[#8F7B6D]">固定每日预算（元）</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                value={dailyBudgetYuan}
+                onChange={(e) => setDailyBudgetYuan(e.target.value)}
+                className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+              />
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSaveCardAndBudget}
+          className="press-bouncy w-full py-2.5 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-extrabold shadow-xs"
+        >
+          保存名片与预算
+        </button>
+      </div>
+
+      {/* 2. Category Management */}
+      <div className="card-cream rounded-[26px] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[14px] font-extrabold text-[#47362B]">支出大类管理</h2>
+          <button
+            type="button"
+            onClick={() => setAddingCat((v) => !v)}
+            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0E6] text-[#D96D4B] text-[12px] font-bold"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{addingCat ? '收起' : '新增大类'}</span>
+          </button>
+        </div>
+
+        {addingCat && (
+          <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE2D0] p-3 space-y-2.5">
+            <input
+              type="text"
+              value={newCatName}
+              onChange={(e) => setNewCatName(e.target.value)}
+              maxLength={8}
+              placeholder="输入大类名称（如：宠物、美妆、咖啡）"
+              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[13px] font-bold text-[#47362B] focus:outline-none"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORY_ICON_KEYS.map((item) => {
+                const swatch = CATEGORY_COLOR_SWATCHES[newCatSwatchIdx];
+                const active = newCatIcon === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setNewCatIcon(item.key)}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                      active ? 'bg-white border-[#EF8A6B] shadow-2xs' : 'bg-white/60 border-transparent'
+                    }`}
+                    title={item.label}
+                  >
+                    <CategoryGlyph icon={item.key} color={swatch.color} size={18} />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {CATEGORY_COLOR_SWATCHES.map((sw, idx) => (
+                <button
+                  key={sw.label}
+                  type="button"
+                  onClick={() => setNewCatSwatchIdx(idx)}
+                  className="w-6 h-6 rounded-full flex items-center justify-center border-2"
+                  style={{
+                    backgroundColor: sw.bgColor,
+                    borderColor: newCatSwatchIdx === idx ? sw.color : 'transparent',
+                  }}
+                >
+                  {newCatSwatchIdx === idx && (
+                    <Check className="w-3.5 h-3.5" style={{ color: sw.color }} />
+                  )}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleAddCategory}
+              className="press-bouncy w-full py-2 rounded-xl bg-[#47362B] text-white text-[12px] font-bold"
+            >
+              确认添加大类
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          {categories.map((cat) => (
+            <div
+              key={cat.id}
+              className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-2xl bg-[#FAF5ED] border border-[#EFE4D5]"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: cat.bgColor }}
+                >
+                  <CategoryGlyph icon={cat.icon} color={cat.color} size={15} />
+                </span>
+                <span className="text-[12px] font-bold text-[#47362B] truncate">{cat.name}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDeleteCategory(cat.id)}
+                className="text-[#C2B0A0] hover:text-[#D95D5D] p-0.5 shrink-0"
+                aria-label={`删除${cat.name}`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. AI Vision Key Settings */}
+      <div className="card-cream rounded-[26px] p-4 space-y-3">
+        <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
+          <Sparkles className="w-4 h-4 text-[#EF8A6B]" />
+          <span>截图 AI 自动识别配置</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {AI_PROVIDER_PRESETS.map((p) => (
+            <button
+              key={p.preset}
+              type="button"
+              onClick={() => handlePresetSwitch(p.preset)}
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                aiPreset === p.preset
+                  ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                  : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative">
+          <input
+            type={showKey ? 'text' : 'password'}
+            value={aiKey}
+            onChange={(e) => setAiKey(e.target.value)}
+            placeholder="粘贴 API Key（仅存在本机 IndexedDB）"
+            className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowKey((v) => !v)}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9A8577]"
+          >
+            {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="text"
+            value={aiModel}
+            onChange={(e) => setAiModel(e.target.value)}
+            placeholder="模型名"
+            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+          />
+          <input
+            type="text"
+            value={aiBaseUrl}
+            onChange={(e) => setAiBaseUrl(e.target.value)}
+            placeholder="Base URL"
+            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={handleSaveAiConfig}
+          className="press-bouncy w-full py-2.5 rounded-2xl bg-[#47362B] text-white text-[13px] font-extrabold"
+        >
+          保存 AI 识图配置
+        </button>
+      </div>
+
+      {/* 4. Local Backup & Export */}
+      <div className="card-cream rounded-[26px] p-4 space-y-3">
+        <h2 className="text-[14px] font-extrabold text-[#47362B]">
+          本地数据备份与导出（共 {transactions.length} 笔）
+        </h2>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="press-bouncy flex flex-col items-center gap-1.5 py-3 px-2 rounded-2xl bg-[#FAF3E8] text-[#5C4638]"
+          >
+            <Download className="w-4 h-4 text-[#EF8A6B]" />
+            <span className="text-[11px] font-extrabold">备份 JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => restoreInputRef.current?.click()}
+            className="press-bouncy flex flex-col items-center gap-1.5 py-3 px-2 rounded-2xl bg-[#FAF3E8] text-[#5C4638]"
+          >
+            <Upload className="w-4 h-4 text-[#5A8EC9]" />
+            <span className="text-[11px] font-extrabold">恢复 JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="press-bouncy flex flex-col items-center gap-1.5 py-3 px-2 rounded-2xl bg-[#FAF3E8] text-[#5C4638]"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#59A888]" />
+            <span className="text-[11px] font-extrabold">导出 Excel</span>
+          </button>
+        </div>
+        <input
+          ref={restoreInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => handleImportJson(e.target.files?.[0] ?? null)}
+          className="hidden"
+        />
+      </div>
+
+      {/* 5. iPhone Home Screen + Nightly Reminder Tip */}
+      <div className="card-cream rounded-[26px] p-4 space-y-2">
+        <div className="flex items-center gap-2 text-[13px] font-extrabold text-[#47362B]">
+          <BellRing className="w-4 h-4 text-[#EF8A6B]" />
+          <span>iPhone 使用 & 每晚日结小贴士</span>
+        </div>
+        <ol className="text-[12px] text-[#7D6656] space-y-1.5 pl-4 list-decimal leading-relaxed font-medium">
+          <li>
+            在 iPhone Safari 打开本页 → 点底部「分享」图标 → 选择「添加到主屏幕」，即可像独立 App
+            一样全屏秒开、数据持久保存在本机。
+          </li>
+          <li>
+            想每晚固定时间总结？打开 iPhone 自带「提醒事项」新建每天 21:30 重复提醒，把本应用网址贴入
+            URL，点一下提醒直接进账本截图入账！
+          </li>
+        </ol>
+      </div>
+    </div>
+  );
+};
