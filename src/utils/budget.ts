@@ -1,5 +1,6 @@
 import type { BudgetConfig, Category, Transaction } from '../types';
 import {
+  diffDaysInclusive,
   getBillingPeriodByKey,
   getBillingPeriodForDate,
   shiftDateStr,
@@ -32,6 +33,10 @@ export interface DailySummary {
   monthlyNetCents: number;
   monthlyRemainingCents: number;
   monthlyUsedPercent: number;
+  /** Remaining days in current billing period (inclusive of viewed date) */
+  periodRemainingDays: number;
+  /** Remaining monthly budget divided by remaining days (clamped >= 0 when over) */
+  periodRemainingDailyAvgCents: number;
   categoryStats: CategoryStat[];
 }
 
@@ -160,6 +165,10 @@ export function computeDailySummary(
   const monthlyUsedPercent =
     monthlyBudgetCents > 0 ? Math.max(0, (monthlyNetCents / monthlyBudgetCents) * 100) : 0;
 
+  const periodRemainingDays = Math.max(1, diffDaysInclusive(dateStr, period.endDate));
+  const periodRemainingDailyAvgCents =
+    monthlyRemainingCents > 0 ? Math.round(monthlyRemainingCents / periodRemainingDays) : 0;
+
   return {
     date: dateStr,
     period,
@@ -177,6 +186,8 @@ export function computeDailySummary(
     monthlyNetCents,
     monthlyRemainingCents,
     monthlyUsedPercent,
+    periodRemainingDays,
+    periodRemainingDailyAvgCents,
     categoryStats: aggregateByCategory(dayTxs, categories),
   };
 }

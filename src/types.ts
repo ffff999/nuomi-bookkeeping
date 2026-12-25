@@ -37,7 +37,9 @@ export interface Transaction {
   time: string;
   createdAt: number;
   updatedAt: number;
-  source?: 'manual' | 'screenshot';
+  source?: 'manual' | 'screenshot' | 'spread';
+  /** Shared batch id for historical period evenly-spread deductions */
+  spreadGroupId?: string;
 }
 
 export type CardThemeKey =

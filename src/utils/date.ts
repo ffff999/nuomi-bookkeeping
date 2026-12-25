@@ -28,6 +28,25 @@ export function shiftDateStr(dateStr: string, deltaDays: number): string {
   return formatLocalDate(d);
 }
 
+export function diffDaysInclusive(startDate: string, endDate: string): number {
+  if (endDate < startDate) return 0;
+  const s = parseLocalDate(startDate);
+  const e = parseLocalDate(endDate);
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((e.getTime() - s.getTime()) / msPerDay) + 1;
+}
+
+export function listDateRange(startDate: string, endDate: string, maxDays = 62): string[] {
+  if (endDate < startDate) return [];
+  const list: string[] = [];
+  let cursor = startDate;
+  while (cursor <= endDate && list.length < maxDays) {
+    list.push(cursor);
+    cursor = shiftDateStr(cursor, 1);
+  }
+  return list;
+}
+
 export function getMonthKey(dateStr: string): string {
   return dateStr.slice(0, 7);
 }

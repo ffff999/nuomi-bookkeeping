@@ -125,6 +125,16 @@ export async function deleteTransactionById(id: string): Promise<void> {
   await db.delete('transactions', id);
 }
 
+export async function deleteTransactionsByIds(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  const storeTx = db.transaction('transactions', 'readwrite');
+  for (const id of ids) {
+    storeTx.store.delete(id);
+  }
+  await storeTx.done;
+}
+
 export async function persistSettings(settings: AppSettings): Promise<void> {
   const db = await getDb();
   await db.put('meta', settings, 'settings');
@@ -206,7 +216,11 @@ export function buildTransactionsCsv(
       catMap.get(t.categoryId) ?? '其他',
       signedAmount,
       t.note,
-      t.source === 'screenshot' ? '截图识别' : '手动记录',
+      t.source === 'screenshot'
+        ? '截图识别'
+        : t.source === 'spread'
+          ? '区间均摊'
+          : '手动记录',
     ]
       .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
       .join(',');

@@ -6,6 +6,7 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_SETTINGS,
   deleteTransactionById,
+  deleteTransactionsByIds,
   loadAllData,
   persistCategories,
   persistSettings,
@@ -16,6 +17,7 @@ import {
 import { AddExpenseSheet } from './components/AddExpenseSheet';
 import { DailyDashboard } from './components/DailyDashboard';
 import { MonthlyView } from './components/MonthlyView';
+import { PeriodSpreadModal } from './components/PeriodSpreadModal';
 import { ScreenshotImportModal } from './components/ScreenshotImportModal';
 import { SettingsView } from './components/SettingsView';
 
@@ -36,6 +38,7 @@ export const App: React.FC = () => {
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [screenshotOpen, setScreenshotOpen] = useState(false);
+  const [spreadOpen, setSpreadOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -91,6 +94,19 @@ export const App: React.FC = () => {
       setActiveTab('daily');
     }
     showToast(`已批量入账 ${txs.length} 笔 ✨`);
+  };
+
+  const handleApplySpread = async (txs: Transaction[]) => {
+    await upsertTransactionsBatch(txs);
+    setTransactions((prev) => [...txs, ...prev]);
+    showToast(`已均摊扣减到 ${txs.length} 天 ✨`);
+  };
+
+  const handleUndoSpreadGroup = async (ids: string[]) => {
+    await deleteTransactionsByIds(ids);
+    const idSet = new Set(ids);
+    setTransactions((prev) => prev.filter((item) => !idSet.has(item.id)));
+    showToast(`已撤销 ${ids.length} 天均摊记录`);
   };
 
   const handleSaveSettings = async (next: AppSettings) => {
@@ -164,6 +180,7 @@ export const App: React.FC = () => {
               setAddSheetOpen(true);
             }}
             onOpenScreenshotImport={() => setScreenshotOpen(true)}
+            onOpenPeriodSpread={() => setSpreadOpen(true)}
           />
         )}
 
@@ -288,6 +305,18 @@ export const App: React.FC = () => {
         onUpdateAiConfig={handleUpdateAiConfig}
         onImportBatch={handleImportBatch}
         onClose={() => setScreenshotOpen(false)}
+      />
+
+      {/* Historical Period Evenly-Spread Deduction Modal */}
+      <PeriodSpreadModal
+        open={spreadOpen}
+        selectedDate={selectedDate}
+        billingStartDay={settings.budget.billingStartDay}
+        categories={categories}
+        transactions={transactions}
+        onClose={() => setSpreadOpen(false)}
+        onApplySpread={handleApplySpread}
+        onUndoSpreadGroup={handleUndoSpreadGroup}
       />
     </div>
   );
