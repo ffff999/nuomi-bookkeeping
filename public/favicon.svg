@@ -1,29 +1,135 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFF5E6" />
-      <stop offset="100%" stop-color="#FFE3CC" />
+    <linearGradient id="paperBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBF5" />
+      <stop offset="55%" stop-color="#FDF1EC" />
+      <stop offset="100%" stop-color="#FAE5E0" />
     </linearGradient>
-    <linearGradient id="ear" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E7B38C" />
-      <stop offset="100%" stop-color="#D7996E" />
-    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#DFC4B8" stroke-width="2" opacity="0.34" />
+    </pattern>
   </defs>
-  <rect width="512" height="512" rx="124" fill="url(#bg)" />
-  <circle cx="152" cy="166" r="56" fill="url(#ear)" />
-  <circle cx="152" cy="166" r="28" fill="#F8D2BA" />
-  <circle cx="360" cy="166" r="56" fill="url(#ear)" />
-  <circle cx="360" cy="166" r="28" fill="#F8D2BA" />
-  <ellipse cx="256" cy="274" rx="146" ry="132" fill="#F1C39E" />
-  <ellipse cx="256" cy="296" rx="64" ry="48" fill="#FFF8EF" />
-  <circle cx="204" cy="250" r="14" fill="#4A3528" />
-  <circle cx="200" cy="245" r="4.5" fill="#FFFFFF" />
-  <circle cx="308" cy="250" r="14" fill="#4A3528" />
-  <circle cx="304" cy="245" r="4.5" fill="#FFFFFF" />
-  <ellipse cx="164" cy="284" rx="22" ry="13" fill="#FF9E9E" opacity="0.58" />
-  <ellipse cx="348" cy="284" rx="22" ry="13" fill="#FF9E9E" opacity="0.58" />
-  <ellipse cx="256" cy="282" rx="15" ry="11" fill="#5A3E2E" />
-  <path d="M236 302 Q256 320 276 302" fill="none" stroke="#5A3E2E" stroke-width="9" stroke-linecap="round" />
-  <circle cx="378" cy="376" r="58" fill="#FFD166" stroke="#FFF8EF" stroke-width="12" />
-  <text x="378" y="397" text-anchor="middle" font-size="60" font-weight="800" fill="#8C5319" font-family="ui-rounded, 'SF Pro Rounded', sans-serif">¥</text>
+
+  <!-- Full-bleed warm notebook paper background (iOS applies its own squircle mask) -->
+  <rect width="512" height="512" fill="url(#paperBg)" />
+  <rect width="512" height="512" fill="url(#grid)" />
+
+  <!-- Soft decorative pastel crayon corner glows -->
+  <circle cx="96" cy="96" r="110" fill="#FBEAC3" opacity="0.35" />
+  <circle cx="430" cy="420" r="120" fill="#F6D0CD" opacity="0.38" />
+
+  <!-- Subtle hand-drawn inner paper frame -->
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#DEC2B5" stroke-width="6" stroke-dasharray="18 12" opacity="0.7" />
+
+  <!-- Little Hand-Drawn Crayon Yellow Star (Top-Left) -->
+  <g transform="translate(46, 46) scale(2.45)">
+    <path
+      d="M22 6 L27 17 L39 18.5 L30 27 L32.2 39 L22 33.2 L11.8 39 L14 27 L5 18.5 L17 17 Z"
+      fill="#F5E09D"
+      stroke="#5E4F48"
+      stroke-width="3.2"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <!-- Little Hand-Drawn Pink Sparkle (Top-Right) -->
+  <g transform="translate(384, 72) scale(1.9)">
+    <path
+      d="M18 4 L21 14 L31 17 L21 20 L18 30 L15 20 L5 17 L15 14 Z"
+      fill="#F3B8B6"
+      stroke="#5E4F48"
+      stroke-width="2.6"
+      stroke-linejoin="round"
+    />
+  </g>
+
+  <!-- Centered Hand-Drawn Fluffy Crayon Lamb -->
+  <g transform="translate(42, 46) scale(3.35)">
+    <!-- Droopy Cute Lamb Ears -->
+    <ellipse cx="27" cy="63" rx="12.5" ry="7.8" transform="rotate(-22 27 63)" fill="#FFFDF9" stroke="#5C4D46" stroke-width="3" />
+    <ellipse cx="28" cy="64" rx="6.2" ry="3.4" transform="rotate(-22 28 64)" fill="#F6CCC8" />
+    <ellipse cx="101" cy="63" rx="12.5" ry="7.8" transform="rotate(22 101 63)" fill="#FFFDF9" stroke="#5C4D46" stroke-width="3" />
+    <ellipse cx="100" cy="64" rx="6.2" ry="3.4" transform="rotate(22 100 64)" fill="#F6CCC8" />
+
+    <!-- Fluffy Cloud Wool Silhouette -->
+    <path
+      d="M36 42 C32 29 45 20 57 25 C64 17 81 19 84 30 C96 29 103 42 97 53 C103 63 99 80 87 86 C82 96 67 99 58 94 C46 99 33 91 32 79 C24 72 25 53 36 42 Z"
+      fill="#FFFDF9"
+      stroke="#5C4D46"
+      stroke-width="3.1"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Curly Wool Swirl on Forehead -->
+    <path
+      d="M61 36 C65 32 71 35 69 40 C67 44 61 43 62 39"
+      fill="none"
+      stroke="#6B5A52"
+      stroke-width="2.5"
+      stroke-linecap="round"
+    />
+
+    <!-- Rosy Crayon Peach Cheeks -->
+    <ellipse cx="43" cy="69" rx="7.2" ry="4.4" fill="#F5BCB7" opacity="0.78" />
+    <ellipse cx="85" cy="69" rx="7.2" ry="4.4" fill="#F5BCB7" opacity="0.78" />
+
+    <!-- Happy Sparkling Eyes -->
+    <circle cx="51" cy="60" r="3.8" fill="#544743" />
+    <circle cx="49.8" cy="58.7" r="1.3" fill="#FFFFFF" />
+    <circle cx="77" cy="60" r="3.8" fill="#544743" />
+    <circle cx="75.8" cy="58.7" r="1.3" fill="#FFFFFF" />
+
+    <!-- Cute "ω" Smile -->
+    <path
+      d="M58 70.5 Q61 74.8 64 71 Q67 74.8 70 70.5"
+      fill="none"
+      stroke="#5C4D46"
+      stroke-width="2.6"
+      stroke-linecap="round"
+    />
+
+    <!-- Little Sketchbook Held in Left Paw -->
+    <rect
+      x="33"
+      y="84"
+      width="24"
+      height="28"
+      rx="4.2"
+      transform="rotate(-10 33 84)"
+      fill="#F9E8C6"
+      stroke="#5C4D46"
+      stroke-width="2.6"
+    />
+    <path d="M39 93 L50 91 M40 99 L48 98" stroke="#9B8472" stroke-width="2" stroke-linecap="round" />
+
+    <!-- Little Pink Crayon Pencil in Right Paw -->
+    <path
+      d="M84 90 L96 104 L91 108.5 L79 94.5 Z"
+      fill="#F2B2B0"
+      stroke="#5C4D46"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+
+    <!-- Cute Little Paws -->
+    <ellipse cx="56" cy="95" rx="6.2" ry="5.2" fill="#FFFDF9" stroke="#5C4D46" stroke-width="2.6" />
+    <ellipse cx="80" cy="95" rx="6.2" ry="5.2" fill="#FFFDF9" stroke="#5C4D46" stroke-width="2.6" />
+  </g>
+
+  <!-- Soft Coral-Peach Hand-Drawn Coin Sticker Badge (Bottom-Right) -->
+  <g transform="translate(392, 396)">
+    <circle cx="0" cy="6" r="64" fill="#E3C7BC" opacity="0.65" />
+    <circle cx="0" cy="0" r="62" fill="#F2ACA9" stroke="#5C4D46" stroke-width="8" />
+    <circle cx="0" cy="0" r="50" fill="none" stroke="#FFFDF9" stroke-width="3.5" stroke-dasharray="10 8" opacity="0.85" />
+    <text
+      x="0"
+      y="22"
+      text-anchor="middle"
+      font-size="68"
+      font-weight="900"
+      fill="#FFFDF9"
+      font-family="ui-rounded, 'SF Pro Rounded', 'PingFang SC', sans-serif"
+    >¥</text>
+  </g>
 </svg>
