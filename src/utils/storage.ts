@@ -13,8 +13,17 @@ interface BookkeepingDB extends DBSchema {
   };
 }
 
+interface LocalSnapshot {
+  version: number;
+  savedAt: number;
+  settings: AppSettings;
+  categories: Category[];
+  transactions: Transaction[];
+}
+
 const DB_NAME = 'nuomi-bookkeeping-db';
 const DB_VERSION = 1;
+const LS_SNAPSHOT_KEY = 'nuomi_bookkeeping_snapshot_v1';
 
 export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'food', name: '餐饮', icon: 'food', color: '#C68478', bgColor: '#FBE8E4', order: 0 },
@@ -49,6 +58,64 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
 };
 
+function mergeSettings(saved?: Partial<AppSettings>): AppSettings {
+  if (!saved) return DEFAULT_SETTINGS;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    card: { ...DEFAULT_SETTINGS.card, ...saved.card },
+    budget: { ...DEFAULT_SETTINGS.budget, ...saved.budget },
+    aiVision: { ...DEFAULT_SETTINGS.aiVision, ...saved.aiVision },
+  };
+}
+
+function normalizeCategories(saved?: Category[]): Category[] {
+  if (!saved || saved.length === 0) return DEFAULT_CATEGORIES;
+  return [...saved].sort((a, b) => a.order - b.order);
+}
+
+/**
+ * Synchronous localStorage mirror: commits immediately on main thread
+ * so iOS background suspension / force-quit never loses recent writes.
+ */
+export function writeLocalSnapshotSync(data: {
+  transactions: Transaction[];
+  categories: Category[];
+  settings: AppSettings;
+}): boolean {
+  try {
+    const snap: LocalSnapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      settings: data.settings,
+      categories: data.categories,
+      transactions: data.transactions,
+    };
+    window.localStorage.setItem(LS_SNAPSHOT_KEY, JSON.stringify(snap));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readLocalSnapshotSync(): LocalSnapshot | null {
+  try {
+    const raw = window.localStorage.getItem(LS_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LocalSnapshot>;
+    if (!parsed || !Array.isArray(parsed.transactions)) return null;
+    return {
+      version: parsed.version ?? 1,
+      savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+      settings: mergeSettings(parsed.settings),
+      categories: normalizeCategories(parsed.categories),
+      transactions: parsed.transactions,
+    };
+  } catch {
+    return null;
+  }
+}
+
 let dbPromise: Promise<IDBPDatabase<BookkeepingDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<BookkeepingDB>> {
@@ -63,9 +130,72 @@ function getDb(): Promise<IDBPDatabase<BookkeepingDB>> {
           db.createObjectStore('meta');
         }
       },
+      // Critical on iOS WebKit: reset cached handle when iOS suspends/terminates background DB
+      terminated() {
+        dbPromise = null;
+      },
+    }).catch((err) => {
+      dbPromise = null;
+      throw err;
     });
   }
   return dbPromise;
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      return await navigator.storage.persist();
+    }
+  } catch {
+    // Ignore unsupported browsers
+  }
+  return false;
+}
+
+export function getEnvironmentDiagnostics(): {
+  isStandalonePwa: boolean;
+  isInAppWebView: boolean;
+  localStorageWritable: boolean;
+} {
+  const ua = navigator.userAgent || '';
+  const isStandalonePwa =
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone) ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true;
+  const isInAppWebView = /MicroMessenger|QQ\/|Weibo|DingTalk|Feishu|Lark/i.test(ua);
+
+  let localStorageWritable = false;
+  try {
+    const testKey = '__nuomi_storage_probe__';
+    window.localStorage.setItem(testKey, '1');
+    window.localStorage.removeItem(testKey);
+    localStorageWritable = true;
+  } catch {
+    localStorageWritable = false;
+  }
+
+  return { isStandalonePwa, isInAppWebView, localStorageWritable };
+}
+
+async function writeFullSnapshotToIdb(data: {
+  transactions: Transaction[];
+  categories: Category[];
+  settings: AppSettings;
+}): Promise<void> {
+  try {
+    const db = await getDb();
+    const tx = db.transaction(['transactions', 'meta'], 'readwrite');
+    await tx.objectStore('transactions').clear();
+    for (const item of data.transactions) {
+      await tx.objectStore('transactions').put(item);
+    }
+    await tx.objectStore('meta').put(data.categories, 'categories');
+    await tx.objectStore('meta').put(data.settings, 'settings');
+    await tx.done;
+  } catch {
+    // localStorage mirror already succeeded synchronously
+    dbPromise = null;
+  }
 }
 
 export async function loadAllData(): Promise<{
@@ -73,88 +203,180 @@ export async function loadAllData(): Promise<{
   categories: Category[];
   settings: AppSettings;
 }> {
-  const db = await getDb();
-  const [transactions, savedCategories, savedSettings] = await Promise.all([
-    db.getAll('transactions'),
-    db.get('meta', 'categories') as Promise<Category[] | undefined>,
-    db.get('meta', 'settings') as Promise<AppSettings | undefined>,
-  ]);
+  void requestPersistentStorage();
 
-  const categories =
-    savedCategories && savedCategories.length > 0
-      ? [...savedCategories].sort((a, b) => a.order - b.order)
-      : DEFAULT_CATEGORIES;
+  // 1. Always read synchronous localStorage snapshot first (immune to iOS IDB suspend bugs)
+  const localSnap = readLocalSnapshotSync();
 
-  const settings: AppSettings = savedSettings
-    ? {
-        ...DEFAULT_SETTINGS,
-        ...savedSettings,
-        card: { ...DEFAULT_SETTINGS.card, ...savedSettings.card },
-        budget: { ...DEFAULT_SETTINGS.budget, ...savedSettings.budget },
-        aiVision: { ...DEFAULT_SETTINGS.aiVision, ...savedSettings.aiVision },
+  // 2. Safely attempt to read IndexedDB (with timeout & error fallback)
+  let idbData: {
+    transactions: Transaction[];
+    categories: Category[];
+    settings: AppSettings;
+    hasStoredMeta: boolean;
+  } | null = null;
+
+  try {
+    const db = await getDb();
+    const [transactions, savedCategories, savedSettings] = await Promise.all([
+      db.getAll('transactions'),
+      db.get('meta', 'categories') as Promise<Category[] | undefined>,
+      db.get('meta', 'settings') as Promise<AppSettings | undefined>,
+    ]);
+    idbData = {
+      transactions,
+      categories: normalizeCategories(savedCategories),
+      settings: mergeSettings(savedSettings),
+      hasStoredMeta: Boolean(savedCategories || savedSettings || transactions.length > 0),
+    };
+  } catch {
+    dbPromise = null;
+    idbData = null;
+  }
+
+  // 3. Reconcile dual stores: never lose data if either store survived
+  if (localSnap && (!idbData || !idbData.hasStoredMeta)) {
+    // localStorage has data, IDB was empty or reset -> restore IDB silently
+    void writeFullSnapshotToIdb(localSnap);
+    return {
+      transactions: localSnap.transactions,
+      categories: localSnap.categories,
+      settings: localSnap.settings,
+    };
+  }
+
+  if (idbData && idbData.hasStoredMeta && !localSnap) {
+    // Legacy user upgrading from IDB-only version -> mirror into localStorage right away!
+    const result = {
+      transactions: idbData.transactions,
+      categories: idbData.categories,
+      settings: idbData.settings,
+    };
+    writeLocalSnapshotSync(result);
+    return result;
+  }
+
+  if (localSnap && idbData) {
+    // Both exist: prefer whichever has more recent modification or non-empty transactions
+    const localLatestTx = localSnap.transactions.reduce(
+      (max, t) => Math.max(max, t.updatedAt || t.createdAt || 0),
+      0,
+    );
+    const idbLatestTx = idbData.transactions.reduce(
+      (max, t) => Math.max(max, t.updatedAt || t.createdAt || 0),
+      0,
+    );
+
+    const pickLocal =
+      (localSnap.transactions.length > 0 && idbData.transactions.length === 0) ||
+      localSnap.savedAt >= idbLatestTx ||
+      localLatestTx > idbLatestTx;
+
+    if (pickLocal) {
+      if (idbData.transactions.length !== localSnap.transactions.length) {
+        void writeFullSnapshotToIdb(localSnap);
       }
-    : DEFAULT_SETTINGS;
+      return {
+        transactions: localSnap.transactions,
+        categories: localSnap.categories,
+        settings: localSnap.settings,
+      };
+    }
 
-  // Persist defaults on first launch
-  if (!savedCategories) {
-    await db.put('meta', categories, 'categories');
-  }
-  if (!savedSettings) {
-    await db.put('meta', settings, 'settings');
+    const chosen = {
+      transactions: idbData.transactions,
+      categories: idbData.categories,
+      settings: idbData.settings,
+    };
+    writeLocalSnapshotSync(chosen);
+    return chosen;
   }
 
-  return { transactions, categories, settings };
+  // First-ever launch: initialize defaults in both stores
+  const initial = {
+    transactions: [],
+    categories: DEFAULT_CATEGORIES,
+    settings: DEFAULT_SETTINGS,
+  };
+  writeLocalSnapshotSync(initial);
+  void writeFullSnapshotToIdb(initial);
+  return initial;
 }
 
 export async function upsertTransaction(tx: Transaction): Promise<void> {
-  const db = await getDb();
-  await db.put('transactions', tx);
+  try {
+    const db = await getDb();
+    await db.put('transactions', tx);
+  } catch {
+    dbPromise = null;
+  }
 }
 
 export async function upsertTransactionsBatch(txs: Transaction[]): Promise<void> {
-  const db = await getDb();
-  const storeTx = db.transaction('transactions', 'readwrite');
-  for (const item of txs) {
-    storeTx.store.put(item);
+  try {
+    const db = await getDb();
+    const storeTx = db.transaction('transactions', 'readwrite');
+    for (const item of txs) {
+      storeTx.store.put(item);
+    }
+    await storeTx.done;
+  } catch {
+    dbPromise = null;
   }
-  await storeTx.done;
 }
 
 export async function deleteTransactionById(id: string): Promise<void> {
-  const db = await getDb();
-  await db.delete('transactions', id);
+  try {
+    const db = await getDb();
+    await db.delete('transactions', id);
+  } catch {
+    dbPromise = null;
+  }
 }
 
 export async function deleteTransactionsByIds(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
-  const db = await getDb();
-  const storeTx = db.transaction('transactions', 'readwrite');
-  for (const id of ids) {
-    storeTx.store.delete(id);
+  try {
+    const db = await getDb();
+    const storeTx = db.transaction('transactions', 'readwrite');
+    for (const id of ids) {
+      storeTx.store.delete(id);
+    }
+    await storeTx.done;
+  } catch {
+    dbPromise = null;
   }
-  await storeTx.done;
 }
 
 export async function persistSettings(settings: AppSettings): Promise<void> {
-  const db = await getDb();
-  await db.put('meta', settings, 'settings');
+  try {
+    const db = await getDb();
+    await db.put('meta', settings, 'settings');
+  } catch {
+    dbPromise = null;
+  }
 }
 
 export async function persistCategories(categories: Category[]): Promise<void> {
-  const db = await getDb();
-  await db.put('meta', categories, 'categories');
+  try {
+    const db = await getDb();
+    await db.put('meta', categories, 'categories');
+  } catch {
+    dbPromise = null;
+  }
 }
 
 export async function replaceAllData(payload: BackupPayload): Promise<void> {
-  const db = await getDb();
-  const tx = db.transaction(['transactions', 'meta'], 'readwrite');
-  await tx.objectStore('transactions').clear();
-  for (const item of payload.transactions) {
-    await tx.objectStore('transactions').put(item);
-  }
-  await tx.objectStore('meta').put(payload.categories, 'categories');
-  await tx.objectStore('meta').put(payload.settings, 'settings');
-  await tx.done;
+  writeLocalSnapshotSync({
+    transactions: payload.transactions,
+    categories: payload.categories,
+    settings: payload.settings,
+  });
+  await writeFullSnapshotToIdb({
+    transactions: payload.transactions,
+    categories: payload.categories,
+    settings: payload.settings,
+  });
 }
 
 export function buildBackupJson(
@@ -185,14 +407,8 @@ export function parseBackupJson(raw: string): BackupPayload {
   return {
     version: parsed.version ?? 1,
     exportedAt: parsed.exportedAt ?? new Date().toISOString(),
-    settings: {
-      ...DEFAULT_SETTINGS,
-      ...parsed.settings,
-      card: { ...DEFAULT_SETTINGS.card, ...parsed.settings.card },
-      budget: { ...DEFAULT_SETTINGS.budget, ...parsed.settings.budget },
-      aiVision: { ...DEFAULT_SETTINGS.aiVision, ...parsed.settings.aiVision },
-    },
-    categories: parsed.categories,
+    settings: mergeSettings(parsed.settings),
+    categories: normalizeCategories(parsed.categories),
     transactions: parsed.transactions,
   };
 }

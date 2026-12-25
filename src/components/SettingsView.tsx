@@ -33,6 +33,7 @@ import {
   buildTransactionsCsv,
   downloadTextFile,
   generateId,
+  getEnvironmentDiagnostics,
   parseBackupJson,
 } from '../utils/storage';
 import {
@@ -262,6 +263,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const previewTheme = CARD_THEMES['cream-peach'];
   const hasSavedKey = Boolean(settings.aiVision.apiKey.trim());
+  const envDiag = useMemo(() => getEnvironmentDiagnostics(), []);
 
   return (
     <div className="space-y-4 pb-28 pt-1">
@@ -713,9 +715,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* 4. Local Backup & Export */}
       <div className="card-cream rounded-[26px] p-4 space-y-3">
-        <h2 className="text-[14px] font-extrabold text-[#544743]">
-          本地数据备份与导出（共 {transactions.length} 笔）
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[14px] font-extrabold text-[#544743]">
+            本地数据备份与导出（共 {transactions.length} 笔）
+          </h2>
+          <span
+            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              envDiag.localStorageWritable && !envDiag.isInAppWebView
+                ? 'bg-[#ECF3E3] text-[#6D8C60]'
+                : 'bg-[#FDEAEA] text-[#C95252]'
+            }`}
+          >
+            {envDiag.isInAppWebView
+              ? '内置浏览器(易清缓存)'
+              : envDiag.isStandalonePwa
+                ? '主屏幕双引擎存储'
+                : envDiag.localStorageWritable
+                  ? 'Safari 双引擎存储'
+                  : '无痕/只读受限'}
+          </span>
+        </div>
+        {(envDiag.isInAppWebView || !envDiag.localStorageWritable) && (
+          <div className="rounded-xl bg-[#FDEAEA] border border-[#F5CECE] px-3 py-2 text-[11px] font-bold text-[#C95252] leading-relaxed">
+            检测到当前处于微信等内置浏览器或无痕模式，退出后台后系统可能清空数据。请改用 iPhone 普通模式 Safari 打开并「添加到主屏幕」长期使用！
+          </div>
+        )}
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
@@ -772,7 +796,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       <div className="text-center text-[11px] font-semibold text-[#B6A8A1] pt-1">
-        糯米小账 · 彩铅小羊版 v3.2
+        糯米小账 · 彩铅小羊版 v3.3
       </div>
     </div>
   );

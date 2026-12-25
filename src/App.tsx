@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BarChart3, Camera, NotebookPen, Plus, Settings } from 'lucide-react';
 import type { AiVisionConfig, AppSettings, BackupPayload, Category, Transaction } from './types';
 import { getBillingPeriodForDate, getTodayStr } from './utils/date';
@@ -13,6 +13,7 @@ import {
   replaceAllData,
   upsertTransaction,
   upsertTransactionsBatch,
+  writeLocalSnapshotSync,
 } from './utils/storage';
 import { AddExpenseSheet } from './components/AddExpenseSheet';
 import { DailyDashboard } from './components/DailyDashboard';
@@ -34,6 +35,13 @@ export const App: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+
+  const latestDataRef = useRef({
+    transactions,
+    categories,
+    settings,
+  });
+  latestDataRef.current = { transactions, categories, settings };
 
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -61,15 +69,42 @@ export const App: React.FC = () => {
           getBillingPeriodForDate(getTodayStr(), data.settings.budget.billingStartDay).key,
         );
       })
+      .catch(() => {
+        // Fallback already handled inside loadAllData
+      })
       .finally(() => setReady(true));
   }, []);
 
+  // Flush full synchronous snapshot whenever app goes to background or closes on iOS
+  useEffect(() => {
+    if (!ready) return;
+    writeLocalSnapshotSync(latestDataRef.current);
+  }, [ready, transactions, categories, settings]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const flushNow = () => {
+      writeLocalSnapshotSync(latestDataRef.current);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [ready]);
+
   const handleSaveTransaction = async (tx: Transaction) => {
+    const exists = transactions.some((item) => item.id === tx.id);
+    const nextTxs = exists
+      ? transactions.map((item) => (item.id === tx.id ? tx : item))
+      : [tx, ...transactions];
+    setTransactions(nextTxs);
+    writeLocalSnapshotSync({ transactions: nextTxs, categories, settings });
     await upsertTransaction(tx);
-    setTransactions((prev) => {
-      const exists = prev.some((item) => item.id === tx.id);
-      return exists ? prev.map((item) => (item.id === tx.id ? tx : item)) : [tx, ...prev];
-    });
     setSelectedDate(tx.date);
     setSelectedPeriodKey(
       getBillingPeriodForDate(tx.date, settings.budget.billingStartDay).key,
@@ -78,14 +113,18 @@ export const App: React.FC = () => {
   };
 
   const handleDeleteTransaction = async (id: string) => {
+    const nextTxs = transactions.filter((item) => item.id !== id);
+    setTransactions(nextTxs);
+    writeLocalSnapshotSync({ transactions: nextTxs, categories, settings });
     await deleteTransactionById(id);
-    setTransactions((prev) => prev.filter((item) => item.id !== id));
     showToast('已删除该条记录');
   };
 
   const handleImportBatch = async (txs: Transaction[]) => {
+    const nextTxs = [...txs, ...transactions];
+    setTransactions(nextTxs);
+    writeLocalSnapshotSync({ transactions: nextTxs, categories, settings });
     await upsertTransactionsBatch(txs);
-    setTransactions((prev) => [...txs, ...prev]);
     if (txs[0]?.date) {
       setSelectedDate(txs[0].date);
       setSelectedPeriodKey(
@@ -97,21 +136,26 @@ export const App: React.FC = () => {
   };
 
   const handleApplySpread = async (txs: Transaction[]) => {
+    const nextTxs = [...txs, ...transactions];
+    setTransactions(nextTxs);
+    writeLocalSnapshotSync({ transactions: nextTxs, categories, settings });
     await upsertTransactionsBatch(txs);
-    setTransactions((prev) => [...txs, ...prev]);
     showToast(`已均摊扣减到 ${txs.length} 天 ✨`);
   };
 
   const handleUndoSpreadGroup = async (ids: string[]) => {
-    await deleteTransactionsByIds(ids);
     const idSet = new Set(ids);
-    setTransactions((prev) => prev.filter((item) => !idSet.has(item.id)));
+    const nextTxs = transactions.filter((item) => !idSet.has(item.id));
+    setTransactions(nextTxs);
+    writeLocalSnapshotSync({ transactions: nextTxs, categories, settings });
+    await deleteTransactionsByIds(ids);
     showToast(`已撤销 ${ids.length} 天均摊记录`);
   };
 
   const handleSaveSettings = async (next: AppSettings) => {
-    await persistSettings(next);
     setSettings(next);
+    writeLocalSnapshotSync({ transactions, categories, settings: next });
+    await persistSettings(next);
     setSelectedPeriodKey(
       getBillingPeriodForDate(selectedDate, next.budget.billingStartDay).key,
     );
@@ -119,13 +163,15 @@ export const App: React.FC = () => {
 
   const handleUpdateAiConfig = async (aiVision: AiVisionConfig) => {
     const next: AppSettings = { ...settings, aiVision };
-    await persistSettings(next);
     setSettings(next);
+    writeLocalSnapshotSync({ transactions, categories, settings: next });
+    await persistSettings(next);
   };
 
   const handleSaveCategories = async (next: Category[]) => {
-    await persistCategories(next);
     setCategories(next);
+    writeLocalSnapshotSync({ transactions, categories: next, settings });
+    await persistCategories(next);
   };
 
   const handleRestoreBackup = async (payload: BackupPayload) => {
