@@ -151,6 +151,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     [settings.aiVision.preset],
   );
 
+  const editingAiPresetInfo = useMemo(
+    () => AI_PROVIDER_PRESETS.find((p) => p.preset === aiPreset) ?? AI_PROVIDER_PRESETS[0],
+    [aiPreset],
+  );
+
   const handleSaveCardAndBudget = async () => {
     const monthlyCents = Math.max(0, yuanToCents(monthlyBudgetYuan));
     const customDailyCents = useCustomDaily ? Math.max(0, yuanToCents(dailyBudgetYuan)) : null;
@@ -665,7 +670,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="text"
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value)}
-                placeholder="模型名"
+                placeholder="模型名，如 qwen3-vl-plus"
                 className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none"
               />
               <input
@@ -676,6 +681,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none"
               />
             </div>
+            {editingAiPresetInfo.suggestedModels && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold text-[#A59284]">快选模型:</span>
+                {editingAiPresetInfo.suggestedModels.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setAiModel(m)}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                      aiModel === m
+                        ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
+                        : 'bg-white border-[#EFE3D2] text-[#8F7B6D]'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={handleSaveAiConfig}
@@ -745,6 +769,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             URL，点一下提醒直接进账本截图入账！
           </li>
         </ol>
+      </div>
+
+      <div className="text-center text-[11px] font-semibold text-[#B6A8A1] pt-1">
+        糯米小账 · 彩铅小羊版 v3.2
       </div>
     </div>
   );
