@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Camera, NotebookPen, Plus, Settings } from 'lucide-react';
 import type { AiVisionConfig, AppSettings, BackupPayload, Category, Transaction } from './types';
-import { getMonthKey, getTodayStr } from './utils/date';
+import { getBillingPeriodForDate, getTodayStr } from './utils/date';
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_SETTINGS,
@@ -25,7 +25,9 @@ export const App: React.FC = () => {
   const [ready, setReady] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('daily');
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayStr());
-  const [selectedMonth, setSelectedMonth] = useState<string>(() => getMonthKey(getTodayStr()));
+  const [selectedPeriodKey, setSelectedPeriodKey] = useState<string>(
+    () => getBillingPeriodForDate(getTodayStr(), 1).key,
+  );
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
@@ -52,6 +54,9 @@ export const App: React.FC = () => {
         setTransactions(data.transactions);
         setCategories(data.categories);
         setSettings(data.settings);
+        setSelectedPeriodKey(
+          getBillingPeriodForDate(getTodayStr(), data.settings.budget.billingStartDay).key,
+        );
       })
       .finally(() => setReady(true));
   }, []);
@@ -63,7 +68,9 @@ export const App: React.FC = () => {
       return exists ? prev.map((item) => (item.id === tx.id ? tx : item)) : [tx, ...prev];
     });
     setSelectedDate(tx.date);
-    setSelectedMonth(getMonthKey(tx.date));
+    setSelectedPeriodKey(
+      getBillingPeriodForDate(tx.date, settings.budget.billingStartDay).key,
+    );
     showToast(editingTx ? '已更新这条账目' : tx.type === 'refund' ? '已记一笔退款冲减' : '记好啦 ✨');
   };
 
@@ -78,7 +85,9 @@ export const App: React.FC = () => {
     setTransactions((prev) => [...txs, ...prev]);
     if (txs[0]?.date) {
       setSelectedDate(txs[0].date);
-      setSelectedMonth(getMonthKey(txs[0].date));
+      setSelectedPeriodKey(
+        getBillingPeriodForDate(txs[0].date, settings.budget.billingStartDay).key,
+      );
       setActiveTab('daily');
     }
     showToast(`已批量入账 ${txs.length} 笔 ✨`);
@@ -87,6 +96,9 @@ export const App: React.FC = () => {
   const handleSaveSettings = async (next: AppSettings) => {
     await persistSettings(next);
     setSettings(next);
+    setSelectedPeriodKey(
+      getBillingPeriodForDate(selectedDate, next.budget.billingStartDay).key,
+    );
   };
 
   const handleUpdateAiConfig = async (aiVision: AiVisionConfig) => {
@@ -105,6 +117,9 @@ export const App: React.FC = () => {
     setTransactions(payload.transactions);
     setCategories(payload.categories);
     setSettings(payload.settings);
+    setSelectedPeriodKey(
+      getBillingPeriodForDate(selectedDate, payload.settings.budget.billingStartDay).key,
+    );
   };
 
   if (!ready) {
@@ -133,7 +148,9 @@ export const App: React.FC = () => {
             selectedDate={selectedDate}
             onChangeDate={(d) => {
               setSelectedDate(d);
-              setSelectedMonth(getMonthKey(d));
+              setSelectedPeriodKey(
+                getBillingPeriodForDate(d, settings.budget.billingStartDay).key,
+              );
             }}
             transactions={transactions}
             categories={categories}
@@ -152,13 +169,16 @@ export const App: React.FC = () => {
 
         {activeTab === 'monthly' && (
           <MonthlyView
-            monthKey={selectedMonth}
-            onChangeMonth={setSelectedMonth}
+            periodKey={selectedPeriodKey}
+            onChangePeriodKey={setSelectedPeriodKey}
             transactions={transactions}
             categories={categories}
             settings={settings}
             onJumpToDate={(dateStr) => {
               setSelectedDate(dateStr);
+              setSelectedPeriodKey(
+                getBillingPeriodForDate(dateStr, settings.budget.billingStartDay).key,
+              );
               setActiveTab('daily');
             }}
           />

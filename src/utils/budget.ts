@@ -1,5 +1,10 @@
 import type { BudgetConfig, Category, Transaction } from '../types';
-import { getDaysInMonthKey, getMonthKey, shiftDateStr } from './date';
+import {
+  getBillingPeriodByKey,
+  getBillingPeriodForDate,
+  shiftDateStr,
+  type BillingPeriod,
+} from './date';
 
 export interface CategoryStat {
   category: Category;
@@ -12,6 +17,7 @@ export interface CategoryStat {
 
 export interface DailySummary {
   date: string;
+  period: BillingPeriod;
   transactions: Transaction[];
   expenseCents: number;
   refundCents: number;
@@ -30,7 +36,7 @@ export interface DailySummary {
 }
 
 export interface MonthlySummary {
-  monthKey: string;
+  period: BillingPeriod;
   transactions: Transaction[];
   expenseCents: number;
   refundCents: number;
@@ -45,13 +51,15 @@ export interface MonthlySummary {
   categoryStats: CategoryStat[];
 }
 
-export function getEffectiveDailyBudgetCents(budget: BudgetConfig, monthKey: string): number {
+export function getEffectiveDailyBudgetCents(
+  budget: BudgetConfig,
+  periodTotalDays: number,
+): number {
   if (budget.customDailyBudgetCents !== null && budget.customDailyBudgetCents > 0) {
     return budget.customDailyBudgetCents;
   }
-  const days = getDaysInMonthKey(monthKey);
-  if (budget.monthlyBudgetCents <= 0 || days <= 0) return 0;
-  return Math.round(budget.monthlyBudgetCents / days);
+  if (budget.monthlyBudgetCents <= 0 || periodTotalDays <= 0) return 0;
+  return Math.round(budget.monthlyBudgetCents / periodTotalDays);
 }
 
 function aggregateByCategory(
@@ -63,8 +71,8 @@ function aggregateByCategory(
     id: 'other',
     name: '其他',
     icon: 'other',
-    color: '#8F8275',
-    bgColor: '#EFEAE2',
+    color: '#9C7B8B',
+    bgColor: '#F6EBF0',
     order: 99,
   };
 
@@ -112,7 +120,7 @@ export function computeDailySummary(
   budget: BudgetConfig,
   dateStr: string,
 ): DailySummary {
-  const monthKey = getMonthKey(dateStr);
+  const period = getBillingPeriodForDate(dateStr, budget.billingStartDay);
   const yesterdayStr = shiftDateStr(dateStr, -1);
 
   const dayTxs: Transaction[] = [];
@@ -131,7 +139,7 @@ export function computeDailySummary(
     if (tx.date === yesterdayStr) {
       yesterdayNetCents += signed;
     }
-    if (tx.date.startsWith(monthKey)) {
+    if (tx.date >= period.startDate && tx.date <= period.endDate) {
       monthlyNetCents += signed;
     }
   }
@@ -142,7 +150,7 @@ export function computeDailySummary(
   });
 
   const netCents = expenseCents - refundCents;
-  const dailyBudgetCents = getEffectiveDailyBudgetCents(budget, monthKey);
+  const dailyBudgetCents = getEffectiveDailyBudgetCents(budget, period.totalDays);
   const dailyRemainingCents = dailyBudgetCents - netCents;
   const dailyUsedPercent =
     dailyBudgetCents > 0 ? Math.max(0, (netCents / dailyBudgetCents) * 100) : 0;
@@ -154,6 +162,7 @@ export function computeDailySummary(
 
   return {
     date: dateStr,
+    period,
     transactions: dayTxs,
     expenseCents,
     refundCents,
@@ -176,14 +185,17 @@ export function computeMonthlySummary(
   transactions: Transaction[],
   categories: Category[],
   budget: BudgetConfig,
-  monthKey: string,
+  periodKey: string,
 ): MonthlySummary {
-  const monthTxs = transactions.filter((tx) => tx.date.startsWith(monthKey));
+  const period = getBillingPeriodByKey(periodKey, budget.billingStartDay);
+  const periodTxs = transactions.filter(
+    (tx) => tx.date >= period.startDate && tx.date <= period.endDate,
+  );
   let expenseCents = 0;
   let refundCents = 0;
   const dailyTotalsMap: Record<string, number> = {};
 
-  for (const tx of monthTxs) {
+  for (const tx of periodTxs) {
     const signed = tx.type === 'refund' ? -tx.amountCents : tx.amountCents;
     if (tx.type === 'refund') refundCents += tx.amountCents;
     else expenseCents += tx.amountCents;
@@ -199,19 +211,19 @@ export function computeMonthlySummary(
     monthlyBudgetCents > 0 ? Math.max(0, (netCents / monthlyBudgetCents) * 100) : 0;
 
   return {
-    monthKey,
-    transactions: monthTxs,
+    period,
+    transactions: periodTxs,
     expenseCents,
     refundCents,
     netCents,
-    count: monthTxs.length,
+    count: periodTxs.length,
     activeDays,
     avgPerActiveDayCents,
     monthlyBudgetCents,
     monthlyRemainingCents,
     monthlyUsedPercent,
     dailyTotalsMap,
-    categoryStats: aggregateByCategory(monthTxs, categories),
+    categoryStats: aggregateByCategory(periodTxs, categories),
   };
 }
 
@@ -240,9 +252,9 @@ export function getFrequentNotesForCategory(
 
   const presets: Record<string, string[]> = {
     food: ['早餐', '午餐', '晚餐', '外卖', '水果'],
-    drink: ['咖啡', '奶茶', '便利店零食', '面包'],
+    drink: ['咖啡', '奶茶', '便利店零食', '小蛋糕'],
     transport: ['地铁', '打车', '公交', '加油/停车'],
-    shopping: ['网购', '服饰鞋包', '数码配件'],
+    shopping: ['网购', '服饰鞋包', '美妆小物'],
     daily: ['超市采购', '纸巾日化', '洗护用品'],
     home: ['水电煤', '话费宽带', '房租物业'],
     fun: ['电影', '聚餐玩乐', '会员订阅'],

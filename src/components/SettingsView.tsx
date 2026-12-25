@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BellRing,
+  CalendarRange,
   Check,
   CreditCard,
   Download,
@@ -17,13 +18,12 @@ import type {
   AiProviderPreset,
   AppSettings,
   BackupPayload,
-  CardThemeKey,
   Category,
   CategoryIconKey,
   Transaction,
 } from '../types';
 import { AI_PROVIDER_PRESETS } from '../utils/aiVision';
-import { getDaysInMonthKey, getMonthKey, getTodayStr } from '../utils/date';
+import { getBillingPeriodForDate, getTodayStr, normalizeBillingStartDay } from '../utils/date';
 import { formatCents, yuanToCents } from '../utils/money';
 import {
   buildBackupJson,
@@ -49,6 +49,13 @@ interface SettingsViewProps {
   onToast: (msg: string) => void;
 }
 
+const QUICK_START_DAYS = [
+  { day: 1, label: '1号(自然月)' },
+  { day: 10, label: '10号' },
+  { day: 15, label: '15号' },
+  { day: 25, label: '25号' },
+];
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   categories,
@@ -63,24 +70,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [bankName, setBankName] = useState(settings.card.bankName);
   const [cardAlias, setCardAlias] = useState(settings.card.cardAlias);
   const [lastFour, setLastFour] = useState(settings.card.lastFour);
-  const [cardTheme, setCardTheme] = useState<CardThemeKey>(settings.card.theme);
 
+  const [billingStartDay, setBillingStartDay] = useState<number>(
+    normalizeBillingStartDay(settings.budget.billingStartDay),
+  );
   const [monthlyBudgetYuan, setMonthlyBudgetYuan] = useState(
     formatCents(settings.budget.monthlyBudgetCents, { trimZero: true }),
   );
   const [useCustomDaily, setUseCustomDaily] = useState(
     settings.budget.customDailyBudgetCents !== null,
   );
-  const [dailyBudgetYuan, setDailyBudgetYuan] = useState(
-    settings.budget.customDailyBudgetCents !== null
+  const [dailyBudgetYuan, setDailyBudgetYuan] = useState(() => {
+    const period = getBillingPeriodForDate(getTodayStr(), settings.budget.billingStartDay);
+    return settings.budget.customDailyBudgetCents !== null
       ? formatCents(settings.budget.customDailyBudgetCents, { trimZero: true })
-      : formatCents(
-          Math.round(
-            settings.budget.monthlyBudgetCents / getDaysInMonthKey(getMonthKey(getTodayStr())),
-          ),
-          { trimZero: true },
-        ),
-  );
+      : formatCents(Math.round(settings.budget.monthlyBudgetCents / period.totalDays), {
+          trimZero: true,
+        });
+  });
 
   // AI Vision Config
   const [aiPreset, setAiPreset] = useState<AiProviderPreset>(settings.aiVision.preset);
@@ -95,8 +102,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newCatIcon, setNewCatIcon] = useState<CategoryIconKey>('beauty');
   const [newCatSwatchIdx, setNewCatSwatchIdx] = useState(0);
 
-  const daysThisMonth = getDaysInMonthKey(getMonthKey(getTodayStr()));
-  const autoDailyPreview = Math.round(yuanToCents(monthlyBudgetYuan) / daysThisMonth);
+  useEffect(() => {
+    setBankName(settings.card.bankName);
+    setCardAlias(settings.card.cardAlias);
+    setLastFour(settings.card.lastFour);
+    const startDay = normalizeBillingStartDay(settings.budget.billingStartDay);
+    setBillingStartDay(startDay);
+    setMonthlyBudgetYuan(formatCents(settings.budget.monthlyBudgetCents, { trimZero: true }));
+    setUseCustomDaily(settings.budget.customDailyBudgetCents !== null);
+    const period = getBillingPeriodForDate(getTodayStr(), startDay);
+    setDailyBudgetYuan(
+      settings.budget.customDailyBudgetCents !== null
+        ? formatCents(settings.budget.customDailyBudgetCents, { trimZero: true })
+        : formatCents(Math.round(settings.budget.monthlyBudgetCents / period.totalDays), {
+            trimZero: true,
+          }),
+    );
+    setAiPreset(settings.aiVision.preset);
+    setAiBaseUrl(settings.aiVision.baseUrl);
+    setAiModel(settings.aiVision.model);
+    setAiKey(settings.aiVision.apiKey);
+  }, [settings]);
+
+  const previewPeriod = useMemo(
+    () => getBillingPeriodForDate(getTodayStr(), billingStartDay),
+    [billingStartDay],
+  );
+  const autoDailyPreview = Math.round(yuanToCents(monthlyBudgetYuan) / previewPeriod.totalDays);
 
   const handleSaveCardAndBudget = async () => {
     const monthlyCents = Math.max(0, yuanToCents(monthlyBudgetYuan));
@@ -108,14 +140,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         bankName: bankName.trim() || '我的银行卡',
         cardAlias: cardAlias.trim(),
         lastFour: lastFour.replace(/\D/g, '').slice(0, 4),
-        theme: cardTheme,
+        theme: 'cream-peach',
       },
       budget: {
         monthlyBudgetCents: monthlyCents,
         customDailyBudgetCents: customDailyCents,
+        billingStartDay: normalizeBillingStartDay(billingStartDay),
       },
     });
-    onToast('卡片与预算设置已保存');
+    onToast('卡片、账期与预算设置已保存 ✨');
   };
 
   const handlePresetSwitch = (preset: AiProviderPreset) => {
@@ -199,20 +232,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const previewTheme = CARD_THEMES[cardTheme] ?? CARD_THEMES['cream-peach'];
+  const previewTheme = CARD_THEMES['cream-peach'];
 
   return (
     <div className="space-y-4 pb-28 pt-1">
       <h1 className="text-[18px] font-black text-[#47362B] px-1">小账本设置</h1>
 
-      {/* 1. Bank Card Profile + Budget Settings */}
+      {/* 1. Fixed Bank Card Profile + Payday Cycle + Budget */}
       <div className="card-cream rounded-[26px] p-4 space-y-4">
         <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
           <CreditCard className="w-4 h-4 text-[#EF8A6B]" />
-          <span>专属银行卡名片 & 预算线</span>
+          <span>专属银行卡名片 & 账期预算</span>
         </div>
 
-        {/* Live Card Preview */}
+        {/* Fixed Cream-Peach Card Preview (theme selector removed) */}
         <div
           className="rounded-2xl p-4 border shadow-xs flex items-center justify-between"
           style={{
@@ -241,31 +274,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
 
-        {/* Card Theme Dots */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {(Object.keys(CARD_THEMES) as CardThemeKey[]).map((key) => {
-            const t = CARD_THEMES[key];
-            const active = cardTheme === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setCardTheme(key)}
-                className={`press-bouncy shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border ${
-                  active ? 'ring-2 ring-[#EF8A6B]/50' : ''
-                }`}
-                style={{
-                  background: t.gradient,
-                  borderColor: t.border,
-                  color: t.textColor,
-                }}
-              >
-                {t.name}
-              </button>
-            );
-          })}
-        </div>
-
         <div className="grid grid-cols-3 gap-2">
           <input
             type="text"
@@ -292,12 +300,60 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           />
         </div>
 
+        {/* Monthly Billing Cycle Start Day (Payday) */}
+        <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
+              <CalendarRange className="w-4 h-4 text-[#EF8A6B]" />
+              <span>月度账期起止日</span>
+            </div>
+            <select
+              value={billingStartDay}
+              onChange={(e) => setBillingStartDay(normalizeBillingStartDay(Number(e.target.value)))}
+              aria-label="选择每月账期起始日"
+              className="px-2.5 py-1.5 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#47362B] focus:outline-none"
+            >
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                <option key={day} value={day}>
+                  每月 {day} 号{day === 1 ? '（自然月）' : '起'}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {QUICK_START_DAYS.map((item) => {
+              const active = billingStartDay === item.day;
+              return (
+                <button
+                  key={item.day}
+                  type="button"
+                  onClick={() => setBillingStartDay(item.day)}
+                  className={`press-bouncy px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                    active
+                      ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                      : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="text-[11px] font-semibold text-[#8F7B6D] bg-[#FAF4EB] border border-[#EFE2D0] rounded-xl px-3 py-1.5">
+            {billingStartDay === 1
+              ? `当前按自然月统计（本期 ${previewPeriod.title}，共 ${previewPeriod.totalDays} 天）`
+              : `按发薪日统计：每月 ${billingStartDay} 号至下月 ${billingStartDay - 1} 号（本期 ${previewPeriod.title}，共 ${previewPeriod.totalDays} 天）`}
+          </div>
+        </div>
+
         {/* Budget Inputs */}
-        <div className="pt-2 border-t border-dashed border-[#EFE3D2] space-y-3">
+        <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
               <Wallet className="w-4 h-4 text-[#EF8A6B]" />
-              <span>每月预算（元）</span>
+              <span>每期月预算（元）</span>
             </div>
             <input
               type="number"
@@ -314,7 +370,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="text-[11px] font-semibold text-[#A59284]">
                 {useCustomDaily
                   ? '当前按下方自定义固定日额计算'
-                  : `关闭时自动按本月均摊：¥${formatCents(autoDailyPreview, { trimZero: true })}/天`}
+                  : `关闭时自动按本期均摊：¥${formatCents(autoDailyPreview, { trimZero: true })}/天`}
               </div>
             </div>
             <button
@@ -351,7 +407,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onClick={handleSaveCardAndBudget}
           className="press-bouncy w-full py-2.5 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-extrabold shadow-xs"
         >
-          保存名片与预算
+          保存名片、账期与预算
         </button>
       </div>
 

@@ -209,17 +209,19 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {/* Native iOS-friendly Date Picker */}
-            <label className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#EFE3D2] text-[12px] font-bold text-[#6B5445] cursor-pointer">
-              <Calendar className="w-3.5 h-3.5 text-[#EF8A6B]" />
-              <span className="tabular-nums">{date === getTodayStr() ? '今天' : date.slice(5)}</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Strictly clipped native iOS date picker so it NEVER overlaps the close button */}
+            <label className="relative overflow-hidden flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#EFE3D2] text-[12px] font-bold text-[#6B5445] cursor-pointer">
+              <Calendar className="w-3.5 h-3.5 text-[#EF8A6B] shrink-0" />
+              <span className="tabular-nums whitespace-nowrap">
+                {date === getTodayStr() ? '今天' : date.slice(5)}
+              </span>
               <input
                 type="date"
                 value={date}
                 max={getTodayStr()}
                 onChange={(e) => e.target.value && setDate(e.target.value)}
-                className="absolute inset-0 opacity-0 cursor-pointer"
+                className="absolute inset-0 w-full h-full min-w-0 opacity-0 cursor-pointer"
                 aria-label="选择日期"
               />
             </label>
@@ -228,7 +230,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               <button
                 type="button"
                 onClick={handleDelete}
-                className={`press-bouncy px-2.5 py-1.5 rounded-xl text-[12px] font-bold flex items-center gap-1 ${
+                className={`press-bouncy relative z-20 px-2.5 py-1.5 rounded-xl text-[12px] font-bold flex items-center gap-1 ${
                   confirmDelete
                     ? 'bg-[#E26D6D] text-white'
                     : 'bg-[#FDE9E9] text-[#D25B5B]'
@@ -241,11 +243,14 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
 
             <button
               type="button"
-              onClick={onClose}
-              className="press-bouncy w-8 h-8 rounded-xl bg-[#F2E8DA] flex items-center justify-center text-[#7D6656]"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose();
+              }}
+              className="press-bouncy relative z-20 w-9 h-9 rounded-xl bg-[#F2E8DA] flex items-center justify-center text-[#7D6656] shrink-0"
               aria-label="关闭"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4 stroke-[2.5]" />
             </button>
           </div>
         </div>

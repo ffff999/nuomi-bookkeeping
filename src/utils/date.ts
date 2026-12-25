@@ -34,13 +34,93 @@ export function getMonthKey(dateStr: string): string {
 
 export function shiftMonthKey(monthKey: string, deltaMonths: number): string {
   const [y, m] = monthKey.split('-').map(Number);
-  const d = new Date(y, (m - 1) + deltaMonths, 1, 12, 0, 0);
+  const d = new Date(y, m - 1 + deltaMonths, 1, 12, 0, 0);
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
 }
 
 export function getDaysInMonthKey(monthKey: string): number {
   const [y, m] = monthKey.split('-').map(Number);
   return new Date(y, m, 0).getDate();
+}
+
+export function normalizeBillingStartDay(day?: number): number {
+  if (!Number.isFinite(day)) return 1;
+  return Math.max(1, Math.min(28, Math.round(day as number)));
+}
+
+export interface BillingPeriod {
+  /** Start month YYYY-MM key */
+  key: string;
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  dates: string[];
+  title: string;
+  shortRange: string | null;
+  isCustomCycle: boolean;
+}
+
+function buildBillingPeriodFromStartMonth(startMonthKey: string, startDay: number): BillingPeriod {
+  const normalizedDay = normalizeBillingStartDay(startDay);
+  const [y, m] = startMonthKey.split('-').map(Number);
+
+  if (normalizedDay === 1) {
+    const totalDays = getDaysInMonthKey(startMonthKey);
+    const startDate = `${y}-${pad2(m)}-01`;
+    const endDate = `${y}-${pad2(m)}-${pad2(totalDays)}`;
+    const dates: string[] = [];
+    for (let d = 1; d <= totalDays; d++) {
+      dates.push(`${y}-${pad2(m)}-${pad2(d)}`);
+    }
+    return {
+      key: startMonthKey,
+      startDate,
+      endDate,
+      totalDays,
+      dates,
+      title: `${y}年${m}月`,
+      shortRange: null,
+      isCustomCycle: false,
+    };
+  }
+
+  const startDate = `${y}-${pad2(m)}-${pad2(normalizedDay)}`;
+  const nextMonthKey = shiftMonthKey(startMonthKey, 1);
+  const [ny, nm] = nextMonthKey.split('-').map(Number);
+  const nextStartDate = `${ny}-${pad2(nm)}-${pad2(normalizedDay)}`;
+  const endDate = shiftDateStr(nextStartDate, -1);
+
+  const dates: string[] = [];
+  let cursor = startDate;
+  while (cursor <= endDate && dates.length < 35) {
+    dates.push(cursor);
+    cursor = shiftDateStr(cursor, 1);
+  }
+
+  const [, eM, eD] = endDate.split('-').map(Number);
+  return {
+    key: startMonthKey,
+    startDate,
+    endDate,
+    totalDays: dates.length,
+    dates,
+    title: `${m}月${normalizedDay}日 - ${eM}月${eD}日`,
+    shortRange: `${m}.${normalizedDay}-${eM}.${eD}`,
+    isCustomCycle: true,
+  };
+}
+
+export function getBillingPeriodForDate(dateStr: string, billingStartDay = 1): BillingPeriod {
+  const startDay = normalizeBillingStartDay(billingStartDay);
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const baseMonthKey = `${y}-${pad2(m)}`;
+  const startMonthKey =
+    startDay === 1 || d >= startDay ? baseMonthKey : shiftMonthKey(baseMonthKey, -1);
+  return buildBillingPeriodFromStartMonth(startMonthKey, startDay);
+}
+
+export function getBillingPeriodByKey(periodKey: string, billingStartDay = 1): BillingPeriod {
+  return buildBillingPeriodFromStartMonth(periodKey, billingStartDay);
 }
 
 export function formatDisplayDate(dateStr: string): {
@@ -67,7 +147,6 @@ export function formatMonthTitle(monthKey: string): string {
 export function getMonthCalendarCells(monthKey: string): Array<string | null> {
   const [y, m] = monthKey.split('-').map(Number);
   const firstDayOfWeek = new Date(y, m - 1, 1).getDay(); // 0 = Sunday
-  // Convert to Monday-first (0 = Mon ... 6 = Sun)
   const leadingBlanks = (firstDayOfWeek + 6) % 7;
   const totalDays = getDaysInMonthKey(monthKey);
   const cells: Array<string | null> = [];

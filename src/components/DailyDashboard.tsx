@@ -57,6 +57,11 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
     [transactions, categories, settings.budget, selectedDate],
   );
 
+  const positiveCategoryStats = useMemo(
+    () => summary.categoryStats.filter((s) => s.netCents > 0),
+    [summary.categoryStats],
+  );
+
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const displayDate = formatDisplayDate(selectedDate);
   const cardTheme = CARD_THEMES[settings.card.theme] ?? CARD_THEMES['cream-peach'];
@@ -366,12 +371,22 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
             </div>
           </div>
 
-          {/* Monthly Remaining Budget */}
+          {/* Monthly / Billing Cycle Remaining Budget */}
           <div className="rounded-2xl bg-[#FBF6EE] border border-[#F1E5D5] p-3">
             <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#8F7B6D] whitespace-nowrap">
-              <span>{monthOver ? '本月超支' : '本月剩余'}</span>
+              <span>
+                {summary.period.isCustomCycle
+                  ? monthOver
+                    ? '本期超支'
+                    : '本期剩余'
+                  : monthOver
+                    ? '本月超支'
+                    : '本月剩余'}
+              </span>
               <span className="text-[10px] text-[#B39E8E] tabular-nums">
-                额 ¥{formatCents(summary.monthlyBudgetCents, { trimZero: true })}
+                {summary.period.shortRange
+                  ? summary.period.shortRange
+                  : `额 ¥${formatCents(summary.monthlyBudgetCents, { trimZero: true })}`}
               </span>
             </div>
             <div
@@ -400,7 +415,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
       </div>
 
       {/* Category Distribution Card (only when there is positive spending today) */}
-      {summary.categoryStats.some((s) => s.netCents > 0) && (
+      {positiveCategoryStats.length > 0 && (
         <div className="card-cream rounded-[24px] p-4">
           <div className="flex items-center justify-between mb-2.5">
             <h2 className="text-[13px] font-extrabold text-[#47362B] flex items-center gap-1.5">
@@ -408,49 +423,45 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
               <span>当日大类占比</span>
             </h2>
             <span className="text-[11px] font-semibold text-[#A59284]">
-              共 {summary.categoryStats.length} 个大类
+              共 {positiveCategoryStats.length} 个大类
             </span>
           </div>
 
           {/* Pastel stacked progress bar */}
           <div className="h-3 rounded-full bg-[#F5EDE1] overflow-hidden flex gap-0.5 p-0.5">
-            {summary.categoryStats
-              .filter((s) => s.netCents > 0)
-              .map((stat) => (
-                <div
-                  key={stat.category.id}
-                  style={{
-                    width: `${Math.max(4, stat.percent)}%`,
-                    backgroundColor: stat.category.color,
-                  }}
-                  className="h-full rounded-full transition-all duration-300"
-                  title={`${stat.category.name} ${Math.round(stat.percent)}%`}
-                />
-              ))}
+            {positiveCategoryStats.map((stat) => (
+              <div
+                key={stat.category.id}
+                style={{
+                  width: `${Math.max(4, stat.percent)}%`,
+                  backgroundColor: stat.category.color,
+                }}
+                className="h-full rounded-full transition-all duration-300"
+                title={`${stat.category.name} ${Math.round(stat.percent)}%`}
+              />
+            ))}
           </div>
 
           {/* Category pill breakdown */}
           <div className="mt-3 flex flex-wrap gap-2">
-            {summary.categoryStats
-              .filter((s) => s.netCents > 0)
-              .map((stat) => (
-                <div
-                  key={stat.category.id}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                  style={{
-                    backgroundColor: stat.category.bgColor,
-                    color: stat.category.color,
-                  }}
-                >
-                  <span>{stat.category.name}</span>
-                  <span className="tabular-nums opacity-90">
-                    ¥{formatCents(stat.netCents, { trimZero: true })}
-                  </span>
-                  <span className="text-[10px] opacity-75 tabular-nums">
-                    {Math.round(stat.percent)}%
-                  </span>
-                </div>
-              ))}
+            {positiveCategoryStats.map((stat) => (
+              <div
+                key={stat.category.id}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                style={{
+                  backgroundColor: stat.category.bgColor,
+                  color: stat.category.color,
+                }}
+              >
+                <span>{stat.category.name}</span>
+                <span className="tabular-nums opacity-90">
+                  ¥{formatCents(stat.netCents, { trimZero: true })}
+                </span>
+                <span className="text-[10px] opacity-75 tabular-nums">
+                  {Math.round(stat.percent)}%
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       )}

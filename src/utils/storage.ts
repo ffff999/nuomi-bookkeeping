@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   budget: {
     monthlyBudgetCents: 300000, // ¥3,000.00
     customDailyBudgetCents: null,
+    billingStartDay: 1,
   },
   aiVision: {
     preset: 'zhipu',

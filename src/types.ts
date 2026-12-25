@@ -56,8 +56,10 @@ export interface CardProfile {
 
 export interface BudgetConfig {
   monthlyBudgetCents: number;
-  /** null means auto = monthlyBudget / daysInMonth */
+  /** null means auto = monthlyBudget / daysInBillingPeriod */
   customDailyBudgetCents: number | null;
+  /** 1 = natural calendar month; 2~28 = custom monthly start day (e.g. 10 = 10th to next month 9th) */
+  billingStartDay: number;
 }
 
 export type AiProviderPreset =
