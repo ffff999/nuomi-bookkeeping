@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     preset: 'dashscope',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     apiKey: '',
-    model: 'qwen-vl-max',
+    model: 'qwen3-vl-plus',
   },
 };
 

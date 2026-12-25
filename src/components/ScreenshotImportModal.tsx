@@ -347,7 +347,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                         onChange={(e) =>
                           setLocalConfig((prev) => ({ ...prev, model: e.target.value }))
                         }
-                        placeholder="模型名，如 glm-4v-flash"
+                        placeholder="模型名，如 qwen3-vl-plus"
                         className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
                       />
                       <input
@@ -360,6 +360,25 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                         className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
                       />
                     </div>
+                    {activePresetInfo.suggestedModels && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-[#A59284]">快选模型:</span>
+                        {activePresetInfo.suggestedModels.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setLocalConfig((prev) => ({ ...prev, model: m }))}
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                              localConfig.model === m
+                                ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
+                                : 'bg-white border-[#EFE3D2] text-[#8F7B6D]'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={handleSaveConfig}
@@ -372,7 +391,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
               </div>
 
               {error && (
-                <div className="rounded-2xl bg-[#FDEAEA] border border-[#F6CCCC] px-3.5 py-2.5 text-[12px] font-bold text-[#C95252] leading-relaxed">
+                <div className="rounded-2xl bg-[#FDEAEA] border border-[#F6CCCC] px-3.5 py-2.5 text-[12px] font-bold text-[#C95252] leading-relaxed break-all">
                   {error}
                 </div>
               )}

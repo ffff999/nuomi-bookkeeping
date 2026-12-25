@@ -8,6 +8,7 @@ export interface ProviderPresetInfo {
   badge: string;
   baseUrl: string;
   defaultModel: string;
+  suggestedModels?: string[];
   hint: string;
 }
 
@@ -17,8 +18,9 @@ export const AI_PROVIDER_PRESETS: ProviderPresetInfo[] = [
     label: '通义千问 DashScope',
     badge: '首选 · 中文账单最准',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    defaultModel: 'qwen-vl-max',
-    hint: 'bailian.console.aliyun.com 支付宝扫码开通（新人送免费额度），qwen-vl-max 识别最准，也可改 qwen-vl-plus 更省钱，国内手机直连极快',
+    defaultModel: 'qwen3-vl-plus',
+    suggestedModels: ['qwen3-vl-plus', 'qwen3-vl-flash', 'qwen-vl-max-latest'],
+    hint: 'bailian.console.aliyun.com 支付宝扫码开通（选华北2北京），推荐 qwen3-vl-plus（最准）或 qwen3-vl-flash（极速省钱）',
   },
   {
     preset: 'siliconflow',
@@ -26,6 +28,7 @@ export const AI_PROVIDER_PRESETS: ProviderPresetInfo[] = [
     badge: '千问72B · 极速直连',
     baseUrl: 'https://api.siliconflow.cn/v1',
     defaultModel: 'Qwen/Qwen2.5-VL-72B-Instruct',
+    suggestedModels: ['Qwen/Qwen2.5-VL-72B-Instruct', 'Qwen/Qwen2.5-VL-32B-Instruct'],
     hint: 'siliconflow.cn 手机号注册即送体验额度，千问 72B 视觉模型对微信/银行中文账单识别极准，国内免梯子直连',
   },
   {
@@ -34,6 +37,7 @@ export const AI_PROVIDER_PRESETS: ProviderPresetInfo[] = [
     badge: '多模态高速',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     defaultModel: 'gemini-2.0-flash',
+    suggestedModels: ['gemini-2.0-flash', 'gemini-2.5-flash'],
     hint: 'Google AI Studio API Key，支持直连（国内网络需配合代理使用）',
   },
   {
