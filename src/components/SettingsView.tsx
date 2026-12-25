@@ -3,11 +3,14 @@ import {
   BellRing,
   CalendarRange,
   Check,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
   Download,
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Pencil,
   Plus,
   Sparkles,
   Trash2,
@@ -66,6 +69,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onToast,
 }) => {
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Collapsible states (collapsed by default for clean, lightweight Settings page)
+  const [cardBudgetExpanded, setCardBudgetExpanded] = useState(false);
+  const [aiConfigExpanded, setAiConfigExpanded] = useState(false);
 
   const [bankName, setBankName] = useState(settings.card.bankName);
   const [cardAlias, setCardAlias] = useState(settings.card.cardAlias);
@@ -130,6 +137,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   );
   const autoDailyPreview = Math.round(yuanToCents(monthlyBudgetYuan) / previewPeriod.totalDays);
 
+  const savedPeriod = useMemo(
+    () => getBillingPeriodForDate(getTodayStr(), settings.budget.billingStartDay),
+    [settings.budget.billingStartDay],
+  );
+  const savedDailyBudgetCents =
+    settings.budget.customDailyBudgetCents !== null
+      ? settings.budget.customDailyBudgetCents
+      : Math.round(settings.budget.monthlyBudgetCents / savedPeriod.totalDays);
+
+  const activeAiPresetInfo = useMemo(
+    () => AI_PROVIDER_PRESETS.find((p) => p.preset === settings.aiVision.preset) ?? AI_PROVIDER_PRESETS[0],
+    [settings.aiVision.preset],
+  );
+
   const handleSaveCardAndBudget = async () => {
     const monthlyCents = Math.max(0, yuanToCents(monthlyBudgetYuan));
     const customDailyCents = useCustomDaily ? Math.max(0, yuanToCents(dailyBudgetYuan)) : null;
@@ -148,7 +169,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         billingStartDay: normalizeBillingStartDay(billingStartDay),
       },
     });
-    onToast('卡片、账期与预算设置已保存 ✨');
+    setCardBudgetExpanded(false);
+    onToast('名片、账期与预算已保存并收起 ✨');
   };
 
   const handlePresetSwitch = (preset: AiProviderPreset) => {
@@ -170,7 +192,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         apiKey: aiKey.trim(),
       },
     });
-    onToast('AI 识图配置已保存在本地');
+    setAiConfigExpanded(false);
+    onToast('AI 识图配置已保存并收起 ✨');
   };
 
   const handleAddCategory = async () => {
@@ -233,19 +256,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const previewTheme = CARD_THEMES['cream-peach'];
+  const hasSavedKey = Boolean(settings.aiVision.apiKey.trim());
 
   return (
     <div className="space-y-4 pb-28 pt-1">
       <h1 className="text-[18px] font-black text-[#47362B] px-1">小账本设置</h1>
 
-      {/* 1. Fixed Bank Card Profile + Payday Cycle + Budget */}
-      <div className="card-cream rounded-[26px] p-4 space-y-4">
-        <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
-          <CreditCard className="w-4 h-4 text-[#EF8A6B]" />
-          <span>专属银行卡名片 & 账期预算</span>
+      {/* 1. Collapsible Bank Card + Payday Billing Cycle + Budget */}
+      <div className="card-cream rounded-[26px] p-4 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
+            <CreditCard className="w-4 h-4 text-[#EF8A6B]" />
+            <span>专属银行卡名片 & 账期预算</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCardBudgetExpanded((v) => !v)}
+            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0E6] text-[#D96D4B] text-[12px] font-bold"
+          >
+            {cardBudgetExpanded ? (
+              <>
+                <span>收起</span>
+                <ChevronUp className="w-3.5 h-3.5" />
+              </>
+            ) : (
+              <>
+                <Pencil className="w-3 h-3" />
+                <span>修改</span>
+              </>
+            )}
+          </button>
         </div>
 
-        {/* Fixed Cream-Peach Card Preview (theme selector removed) */}
+        {/* Fixed Cream-Peach Card Preview (Always visible as compact summary) */}
         <div
           className="rounded-2xl p-4 border shadow-xs flex items-center justify-between"
           style={{
@@ -256,14 +299,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           <div>
             <div className="text-[14px] font-black">
-              {bankName || '我的银行卡'}
-              {cardAlias ? ` · ${cardAlias}` : ''}
+              {(cardBudgetExpanded ? bankName : settings.card.bankName) || '我的银行卡'}
+              {(cardBudgetExpanded ? cardAlias : settings.card.cardAlias)
+                ? ` · ${cardBudgetExpanded ? cardAlias : settings.card.cardAlias}`
+                : ''}
             </div>
             <div
               className="mt-1 text-[12px] font-bold tracking-widest tabular-nums"
               style={{ color: previewTheme.subTextColor }}
             >
-              •••• •••• •••• {lastFour || '0000'}
+              •••• •••• •••• {(cardBudgetExpanded ? lastFour : settings.card.lastFour) || '0000'}
             </div>
           </div>
           <span
@@ -274,141 +319,172 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <input
-            type="text"
-            value={bankName}
-            onChange={(e) => setBankName(e.target.value)}
-            placeholder="银行名称"
-            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
-          />
-          <input
-            type="text"
-            value={cardAlias}
-            onChange={(e) => setCardAlias(e.target.value)}
-            placeholder="卡片昵称"
-            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
-          />
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={4}
-            value={lastFour}
-            onChange={(e) => setLastFour(e.target.value.replace(/\D/g, '').slice(0, 4))}
-            placeholder="尾号4位"
-            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
-          />
-        </div>
-
-        {/* Monthly Billing Cycle Start Day (Payday) */}
-        <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
-              <CalendarRange className="w-4 h-4 text-[#EF8A6B]" />
-              <span>月度账期起止日</span>
-            </div>
-            <select
-              value={billingStartDay}
-              onChange={(e) => setBillingStartDay(normalizeBillingStartDay(Number(e.target.value)))}
-              aria-label="选择每月账期起始日"
-              className="px-2.5 py-1.5 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#47362B] focus:outline-none"
-            >
-              {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
-                <option key={day} value={day}>
-                  每月 {day} 号{day === 1 ? '（自然月）' : '起'}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {QUICK_START_DAYS.map((item) => {
-              const active = billingStartDay === item.day;
-              return (
-                <button
-                  key={item.day}
-                  type="button"
-                  onClick={() => setBillingStartDay(item.day)}
-                  className={`press-bouncy px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
-                    active
-                      ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
-                      : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="text-[11px] font-semibold text-[#8F7B6D] bg-[#FAF4EB] border border-[#EFE2D0] rounded-xl px-3 py-1.5">
-            {billingStartDay === 1
-              ? `当前按自然月统计（本期 ${previewPeriod.title}，共 ${previewPeriod.totalDays} 天）`
-              : `按发薪日统计：每月 ${billingStartDay} 号至下月 ${billingStartDay - 1} 号（本期 ${previewPeriod.title}，共 ${previewPeriod.totalDays} 天）`}
-          </div>
-        </div>
-
-        {/* Budget Inputs */}
-        <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
-              <Wallet className="w-4 h-4 text-[#EF8A6B]" />
-              <span>每期月预算（元）</span>
-            </div>
-            <input
-              type="number"
-              inputMode="decimal"
-              value={monthlyBudgetYuan}
-              onChange={(e) => setMonthlyBudgetYuan(e.target.value)}
-              className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[13px] font-bold text-[#5C4638]">单独微调每日预算</div>
-              <div className="text-[11px] font-semibold text-[#A59284]">
-                {useCustomDaily
-                  ? '当前按下方自定义固定日额计算'
-                  : `关闭时自动按本期均摊：¥${formatCents(autoDailyPreview, { trimZero: true })}/天`}
+        {/* Compact Summary Row when Collapsed */}
+        {!cardBudgetExpanded ? (
+          <div className="grid grid-cols-3 gap-2 pt-0.5">
+            <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE3D2] px-2.5 py-2">
+              <div className="text-[10px] font-bold text-[#A59284]">月度账期</div>
+              <div className="mt-0.5 text-[12px] font-extrabold text-[#47362B] truncate">
+                {settings.budget.billingStartDay === 1
+                  ? '自然月'
+                  : `每月${settings.budget.billingStartDay}号起`}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setUseCustomDaily((v) => !v)}
-              className={`w-12 h-7 rounded-full p-1 transition-colors ${
-                useCustomDaily ? 'bg-[#EF8A6B]' : 'bg-[#E2D5C5]'
-              }`}
-            >
-              <div
-                className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                  useCustomDaily ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+            <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE3D2] px-2.5 py-2">
+              <div className="text-[10px] font-bold text-[#A59284]">每期月预算</div>
+              <div className="mt-0.5 text-[12px] font-black text-[#47362B] tabular-nums">
+                ¥{formatCents(settings.budget.monthlyBudgetCents, { trimZero: true })}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE3D2] px-2.5 py-2">
+              <div className="text-[10px] font-bold text-[#A59284]">每日预算</div>
+              <div className="mt-0.5 text-[12px] font-black text-[#47362B] tabular-nums">
+                ¥{formatCents(savedDailyBudgetCents, { trimZero: true })}
+              </div>
+            </div>
           </div>
-
-          {useCustomDaily && (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[12px] font-bold text-[#8F7B6D]">固定每日预算（元）</span>
+        ) : (
+          /* Expanded Editor Form */
+          <div className="space-y-3.5 animate-pop-in">
+            <div className="grid grid-cols-3 gap-2">
               <input
-                type="number"
-                inputMode="decimal"
-                value={dailyBudgetYuan}
-                onChange={(e) => setDailyBudgetYuan(e.target.value)}
-                className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                type="text"
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                placeholder="银行名称"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+              />
+              <input
+                type="text"
+                value={cardAlias}
+                onChange={(e) => setCardAlias(e.target.value)}
+                placeholder="卡片昵称"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+              />
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                value={lastFour}
+                onChange={(e) => setLastFour(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="尾号4位"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
               />
             </div>
-          )}
-        </div>
 
-        <button
-          type="button"
-          onClick={handleSaveCardAndBudget}
-          className="press-bouncy w-full py-2.5 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-extrabold shadow-xs"
-        >
-          保存名片、账期与预算
-        </button>
+            {/* Monthly Billing Cycle Start Day */}
+            <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
+                  <CalendarRange className="w-4 h-4 text-[#EF8A6B]" />
+                  <span>月度账期起止日</span>
+                </div>
+                <select
+                  value={billingStartDay}
+                  onChange={(e) =>
+                    setBillingStartDay(normalizeBillingStartDay(Number(e.target.value)))
+                  }
+                  aria-label="选择每月账期起始日"
+                  className="px-2.5 py-1.5 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#47362B] focus:outline-none"
+                >
+                  {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                    <option key={day} value={day}>
+                      每月 {day} 号{day === 1 ? '（自然月）' : '起'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {QUICK_START_DAYS.map((item) => {
+                  const active = billingStartDay === item.day;
+                  return (
+                    <button
+                      key={item.day}
+                      type="button"
+                      onClick={() => setBillingStartDay(item.day)}
+                      className={`press-bouncy px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                        active
+                          ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                          : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="text-[11px] font-semibold text-[#8F7B6D] bg-[#FAF4EB] border border-[#EFE2D0] rounded-xl px-3 py-1.5">
+                {billingStartDay === 1
+                  ? `当前按自然月统计（本期 ${previewPeriod.title}，共 ${previewPeriod.totalDays} 天）`
+                  : `按发薪日统计：每月 ${billingStartDay} 号至下月 ${billingStartDay - 1} 号（本期 ${previewPeriod.title}，共 ${previewPeriod.totalDays} 天）`}
+              </div>
+            </div>
+
+            {/* Budget Inputs */}
+            <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
+                  <Wallet className="w-4 h-4 text-[#EF8A6B]" />
+                  <span>每期月预算（元）</span>
+                </div>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={monthlyBudgetYuan}
+                  onChange={(e) => setMonthlyBudgetYuan(e.target.value)}
+                  className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-[13px] font-bold text-[#5C4638]">单独微调每日预算</div>
+                  <div className="text-[11px] font-semibold text-[#A59284]">
+                    {useCustomDaily
+                      ? '当前按下方自定义固定日额计算'
+                      : `关闭时自动按本期均摊：¥${formatCents(autoDailyPreview, { trimZero: true })}/天`}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUseCustomDaily((v) => !v)}
+                  className={`w-12 h-7 rounded-full p-1 transition-colors ${
+                    useCustomDaily ? 'bg-[#EF8A6B]' : 'bg-[#E2D5C5]'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                      useCustomDaily ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {useCustomDaily && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[12px] font-bold text-[#8F7B6D]">固定每日预算（元）</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={dailyBudgetYuan}
+                    onChange={(e) => setDailyBudgetYuan(e.target.value)}
+                    className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                  />
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveCardAndBudget}
+              className="press-bouncy w-full py-2.5 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-extrabold shadow-xs"
+            >
+              保存名片、账期与预算
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 2. Category Management */}
@@ -426,7 +502,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {addingCat && (
-          <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE2D0] p-3 space-y-2.5">
+          <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE2D0] p-3 space-y-2.5 animate-pop-in">
             <input
               type="text"
               value={newCatName}
@@ -510,67 +586,103 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* 3. AI Vision Key Settings */}
+      {/* 3. Collapsible AI Vision Key Settings */}
       <div className="card-cream rounded-[26px] p-4 space-y-3">
-        <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
-          <Sparkles className="w-4 h-4 text-[#EF8A6B]" />
-          <span>截图 AI 自动识别配置</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {AI_PROVIDER_PRESETS.map((p) => (
-            <button
-              key={p.preset}
-              type="button"
-              onClick={() => handlePresetSwitch(p.preset)}
-              className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
-                aiPreset === p.preset
-                  ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
-                  : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <div className="relative">
-          <input
-            type={showKey ? 'text' : 'password'}
-            value={aiKey}
-            onChange={(e) => setAiKey(e.target.value)}
-            placeholder="粘贴 API Key（仅存在本机 IndexedDB）"
-            className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
-          />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-[#EF8A6B] shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[14px] font-extrabold text-[#47362B]">截图 AI 自动识别配置</div>
+              {!aiConfigExpanded && (
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#9A8577] truncate">
+                  <span>{activeAiPresetInfo.label}</span>
+                  <span>·</span>
+                  <span className={hasSavedKey ? 'text-[#489A78] font-bold' : 'text-[#C5906A]'}>
+                    {hasSavedKey ? `已配置 (${settings.aiVision.model})` : '未填 API Key'}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => setShowKey((v) => !v)}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9A8577]"
+            onClick={() => setAiConfigExpanded((v) => !v)}
+            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0E6] text-[#D96D4B] text-[12px] font-bold shrink-0"
           >
-            {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {aiConfigExpanded ? (
+              <>
+                <span>收起</span>
+                <ChevronUp className="w-3.5 h-3.5" />
+              </>
+            ) : (
+              <>
+                <span>{hasSavedKey ? '修改' : '配置'}</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </>
+            )}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="text"
-            value={aiModel}
-            onChange={(e) => setAiModel(e.target.value)}
-            placeholder="模型名"
-            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
-          />
-          <input
-            type="text"
-            value={aiBaseUrl}
-            onChange={(e) => setAiBaseUrl(e.target.value)}
-            placeholder="Base URL"
-            className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={handleSaveAiConfig}
-          className="press-bouncy w-full py-2.5 rounded-2xl bg-[#47362B] text-white text-[13px] font-extrabold"
-        >
-          保存 AI 识图配置
-        </button>
+
+        {aiConfigExpanded && (
+          <div className="space-y-3 pt-1 border-t border-dashed border-[#EFE3D2] animate-pop-in">
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {AI_PROVIDER_PRESETS.map((p) => (
+                <button
+                  key={p.preset}
+                  type="button"
+                  onClick={() => handlePresetSwitch(p.preset)}
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                    aiPreset === p.preset
+                      ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                      : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <input
+                type={showKey ? 'text' : 'password'}
+                value={aiKey}
+                onChange={(e) => setAiKey(e.target.value)}
+                placeholder="粘贴 API Key（仅存在本机 IndexedDB）"
+                className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9A8577]"
+              >
+                {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={aiModel}
+                onChange={(e) => setAiModel(e.target.value)}
+                placeholder="模型名"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={aiBaseUrl}
+                onChange={(e) => setAiBaseUrl(e.target.value)}
+                placeholder="Base URL"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveAiConfig}
+              className="press-bouncy w-full py-2.5 rounded-2xl bg-[#47362B] text-white text-[13px] font-extrabold"
+            >
+              保存 AI 识图配置
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 4. Local Backup & Export */}
