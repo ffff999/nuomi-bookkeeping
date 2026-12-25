@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
-  Layers,
   Plus,
   RotateCcw,
   Sparkles,
@@ -35,7 +34,6 @@ interface DailyDashboardProps {
   onOpenAdd: () => void;
   onEditTransaction: (tx: Transaction) => void;
   onOpenScreenshotImport: () => void;
-  onOpenPeriodSpread: () => void;
 }
 
 export const DailyDashboard: React.FC<DailyDashboardProps> = ({
@@ -47,7 +45,6 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
   onOpenAdd,
   onEditTransaction,
   onOpenScreenshotImport,
-  onOpenPeriodSpread,
 }) => {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => getMonthKey(selectedDate));
@@ -444,19 +441,6 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
             </div>
           </div>
         </div>
-
-        {/* Quick Historical Period Spread Deduction Entry */}
-        <button
-          type="button"
-          onClick={onOpenPeriodSpread}
-          className="press-bouncy mt-3 w-full py-2 px-3 rounded-2xl bg-[#FAF3E8]/90 hover:bg-[#F6EBDC] border border-dashed border-[#E6D2BC] flex items-center justify-between text-[11px] font-bold text-[#8A6954]"
-        >
-          <span className="flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[#EF8A6B]" />
-            <span>补扣历史区间花费（均摊到前几天）</span>
-          </span>
-          <span className="text-[#D96D4B] font-extrabold">去扣减 →</span>
-        </button>
       </div>
 
       {/* Category Distribution Card (only when there is positive spending today) */}

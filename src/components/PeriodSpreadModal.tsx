@@ -195,30 +195,38 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <input
-                type="date"
-                value={startDate}
-                max={getTodayStr()}
-                onChange={(e) => {
-                  setErrorMsg(null);
-                  if (e.target.value) setStartDate(e.target.value);
-                }}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#47362B] tabular-nums focus:outline-none"
-                aria-label="开始日期"
-              />
-              <span className="text-[12px] font-bold text-[#A59284]">至</span>
-              <input
-                type="date"
-                value={endDate}
-                max={getTodayStr()}
-                onChange={(e) => {
-                  setErrorMsg(null);
-                  if (e.target.value) setEndDate(e.target.value);
-                }}
-                className="w-full px-2.5 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#47362B] tabular-nums focus:outline-none"
-                aria-label="结束日期"
-              />
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+              <label className="relative overflow-hidden flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#FAF3E8] border border-[#EFE2D0] text-[13px] font-extrabold text-[#47362B] tabular-nums cursor-pointer">
+                <span className="truncate">{startDate}</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  max={getTodayStr()}
+                  onChange={(e) => {
+                    setErrorMsg(null);
+                    if (e.target.value) setStartDate(e.target.value);
+                  }}
+                  className="absolute inset-0 w-full h-full min-w-0 opacity-0 cursor-pointer"
+                  aria-label="开始日期"
+                />
+              </label>
+
+              <span className="text-[12px] font-bold text-[#A59284] px-0.5">至</span>
+
+              <label className="relative overflow-hidden flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#FAF3E8] border border-[#EFE2D0] text-[13px] font-extrabold text-[#47362B] tabular-nums cursor-pointer">
+                <span className="truncate">{endDate}</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  max={getTodayStr()}
+                  onChange={(e) => {
+                    setErrorMsg(null);
+                    if (e.target.value) setEndDate(e.target.value);
+                  }}
+                  className="absolute inset-0 w-full h-full min-w-0 opacity-0 cursor-pointer"
+                  aria-label="结束日期"
+                />
+              </label>
             </div>
           </div>
 

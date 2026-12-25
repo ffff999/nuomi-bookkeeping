@@ -525,15 +525,18 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           </select>
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9A8577] tabular-nums">
-                          <input
-                            type="date"
-                            value={item.date}
-                            onChange={(e) =>
-                              e.target.value && updateDraft(item.tempId, { date: e.target.value })
-                            }
-                            className="bg-[#FAF3E8] rounded-lg px-1.5 py-0.5 text-[#7D6656] focus:outline-none"
-                          />
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9A7687] tabular-nums shrink-0">
+                          <label className="relative overflow-hidden bg-[#FAF3E8] rounded-lg px-2 py-0.5 text-[#7D6656] cursor-pointer">
+                            <span>{item.date.slice(5)}</span>
+                            <input
+                              type="date"
+                              value={item.date}
+                              onChange={(e) =>
+                                e.target.value && updateDraft(item.tempId, { date: e.target.value })
+                              }
+                              className="absolute inset-0 w-full h-full min-w-0 opacity-0 cursor-pointer"
+                            />
+                          </label>
                           <span>{item.time}</span>
                         </div>
                       </div>

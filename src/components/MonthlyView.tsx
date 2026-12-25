@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Layers, Sparkles } from 'lucide-react';
 import type { AppSettings, Category, Transaction } from '../types';
 import { computeMonthlySummary, getEffectiveDailyBudgetCents } from '../utils/budget';
 import { getBillingPeriodForDate, getTodayStr, shiftMonthKey } from '../utils/date';
@@ -13,6 +13,7 @@ interface MonthlyViewProps {
   categories: Category[];
   settings: AppSettings;
   onJumpToDate: (dateStr: string) => void;
+  onOpenPeriodSpread: () => void;
 }
 
 export const MonthlyView: React.FC<MonthlyViewProps> = ({
@@ -22,6 +23,7 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
   categories,
   settings,
   onJumpToDate,
+  onOpenPeriodSpread,
 }) => {
   const currentPeriodKey = useMemo(
     () => getBillingPeriodForDate(getTodayStr(), settings.budget.billingStartDay).key,
@@ -172,6 +174,19 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Historical Period Spread Deduction Entry (placed cleanly inside Monthly View) */}
+        <button
+          type="button"
+          onClick={onOpenPeriodSpread}
+          className="press-bouncy mt-3 w-full py-2.5 px-3.5 rounded-2xl bg-[#FAF3E8]/90 hover:bg-[#F6EBDC] border border-dashed border-[#E6D2BC] flex items-center justify-between text-[12px] font-bold text-[#8A6954]"
+        >
+          <span className="flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-[#EF8A6B]" />
+            <span>补扣历史区间花费（均摊到前几天）</span>
+          </span>
+          <span className="text-[#D96D4B] font-extrabold">去扣减 →</span>
+        </button>
       </div>
 
       {/* Daily Spend Bar Chart */}
@@ -184,56 +199,68 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
           <span className="text-[11px] font-semibold text-[#A59284]">点柱子直达当天明细</span>
         </div>
 
-        <div className="relative h-32 flex items-end gap-[3px] pt-4 pb-5">
-          {dailyBudgetCents > 0 && (
-            <div
-              className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[#E6B89C]"
-              style={{
-                bottom: `${20 + (dailyBudgetCents / dailyBars.maxCents) * 88}px`,
-              }}
-            >
-              <span className="absolute -top-4 right-0 text-[9px] font-bold text-[#C58A67] bg-[#FBF7F0] px-1 rounded">
-                日预算 ¥{formatCents(dailyBudgetCents, { trimZero: true })}
-              </span>
-            </div>
-          )}
-
-          {dailyBars.items.map((bar) => {
-            const heightPx =
-              bar.cents > 0 ? Math.max(6, Math.round((bar.cents / dailyBars.maxCents) * 88)) : 3;
-            const overDaily = dailyBudgetCents > 0 && bar.cents > dailyBudgetCents;
-            const showLabel =
-              bar.index === 0 ||
-              bar.index === totalBars - 1 ||
-              (bar.index % 5 === 0 && totalBars - 1 - bar.index >= 3);
-            return (
-              <button
-                key={bar.dateStr}
-                type="button"
-                onClick={() => onJumpToDate(bar.dateStr)}
-                className="flex-1 flex flex-col items-center justify-end h-full group relative"
-                title={`${bar.dateStr}: ¥${formatCents(bar.cents)}`}
+        <div className="relative pt-4">
+          {/* Bars Area */}
+          <div className="relative h-24 flex items-end gap-[3px]">
+            {dailyBudgetCents > 0 && (
+              <div
+                className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[#E6B89C]"
+                style={{
+                  bottom: `${Math.round((dailyBudgetCents / dailyBars.maxCents) * 88)}px`,
+                }}
               >
+                <span className="absolute -top-4 right-0 text-[9px] font-bold text-[#C58A67] bg-[#FBF7F0] px-1 rounded">
+                  日预算 ¥{formatCents(dailyBudgetCents, { trimZero: true })}
+                </span>
+              </div>
+            )}
+
+            {dailyBars.items.map((bar) => {
+              const heightPx =
+                bar.cents > 0 ? Math.max(6, Math.round((bar.cents / dailyBars.maxCents) * 88)) : 3;
+              const overDaily = dailyBudgetCents > 0 && bar.cents > dailyBudgetCents;
+              return (
+                <button
+                  key={bar.dateStr}
+                  type="button"
+                  onClick={() => onJumpToDate(bar.dateStr)}
+                  className="flex-1 flex flex-col items-center justify-end h-full group"
+                  title={`${bar.dateStr}: ¥${formatCents(bar.cents)}`}
+                >
+                  <div
+                    className="w-full rounded-t-full transition-all group-hover:opacity-80"
+                    style={{
+                      height: `${heightPx}px`,
+                      backgroundColor:
+                        bar.cents === 0
+                          ? '#EFE5D8'
+                          : overDaily
+                            ? '#E26D6D'
+                            : '#EF9C7C',
+                    }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Clean Separate X-Axis Day Labels Row (never collides with bars) */}
+          <div className="mt-1.5 flex items-center gap-[3px]">
+            {dailyBars.items.map((bar) => {
+              const showLabel =
+                bar.index === 0 ||
+                bar.index === totalBars - 1 ||
+                (bar.index % 5 === 0 && totalBars - 1 - bar.index >= 3);
+              return (
                 <div
-                  className="w-full rounded-t-full transition-all group-hover:opacity-80"
-                  style={{
-                    height: `${heightPx}px`,
-                    backgroundColor:
-                      bar.cents === 0
-                        ? '#EFE5D8'
-                        : overDaily
-                          ? '#E26D6D'
-                          : '#EF9C7C',
-                  }}
-                />
-                {showLabel && (
-                  <span className="absolute -bottom-0.5 text-[9px] font-bold text-[#A59284] tabular-nums">
-                    {bar.dayNum}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                  key={`lbl-${bar.dateStr}`}
+                  className="flex-1 text-center text-[9px] font-bold text-[#A59284] tabular-nums leading-none"
+                >
+                  {showLabel ? bar.dayNum : ''}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 

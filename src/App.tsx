@@ -180,7 +180,6 @@ export const App: React.FC = () => {
               setAddSheetOpen(true);
             }}
             onOpenScreenshotImport={() => setScreenshotOpen(true)}
-            onOpenPeriodSpread={() => setSpreadOpen(true)}
           />
         )}
 
@@ -198,6 +197,7 @@ export const App: React.FC = () => {
               );
               setActiveTab('daily');
             }}
+            onOpenPeriodSpread={() => setSpreadOpen(true)}
           />
         )}
 
