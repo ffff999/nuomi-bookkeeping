@@ -141,19 +141,19 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
           </div>
         </div>
 
-        {/* Quick Screenshot AI Import Button */}
+        {/* Quick Screenshot AI Import Button (Crayon Sticker Pill) */}
         <button
           type="button"
           onClick={onOpenScreenshotImport}
-          className="press-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-[#EFE1CF] text-[#6B4E3D] text-[12px] font-bold shadow-xs shrink-0"
+          className="sketch-pill press-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[#584742] text-[12px] font-extrabold shrink-0"
         >
-          <Camera className="w-3.5 h-3.5 text-[#EF8A6B]" />
+          <Camera className="w-3.5 h-3.5 text-[#D88B8A]" />
           <span>识图入账</span>
         </button>
       </div>
 
       {/* Date Navigation Pill */}
-      <div className="flex items-center justify-between bg-white/85 border border-[#EFE3D2] rounded-2xl px-2 py-1.5 shadow-xs">
+      <div className="sketch-pill flex items-center justify-between rounded-2xl px-2 py-1.5">
         <button
           type="button"
           onClick={() => onChangeDate(shiftDateStr(selectedDate, -1))}
@@ -168,11 +168,11 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
           onClick={handleToggleCalendar}
           className="press-bouncy flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[#FAF2E7]"
         >
-          <Calendar className="w-4 h-4 text-[#EF8A6B]" />
-          <span className="text-[15px] font-extrabold text-[#47362B]">{displayDate.title}</span>
+          <Calendar className="w-4 h-4 text-[#E59B9A]" />
+          <span className="text-[15px] font-extrabold text-[#544743]">{displayDate.title}</span>
           <span className="text-[12px] font-semibold text-[#9A8577]">{displayDate.weekday}</span>
           {displayDate.relativeTag && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#FFE9DF] text-[#D96D4B]">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#FCE6E5] text-[#C27472]">
               {displayDate.relativeTag}
             </span>
           )}
@@ -186,7 +186,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                 onChangeDate(todayStr);
                 setCalendarOpen(false);
               }}
-              className="press-bouncy px-2 py-1 rounded-xl text-[11px] font-bold text-[#D96D4B] bg-[#FFF1EA] mr-0.5"
+              className="press-bouncy px-2 py-1 rounded-xl text-[11px] font-bold text-[#C27472] bg-[#FDF0EE] mr-0.5"
             >
               回今天
             </button>
@@ -214,7 +214,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-[14px] font-extrabold text-[#47362B]">
+            <span className="text-[14px] font-extrabold text-[#544743]">
               {formatMonthTitle(calendarMonth)}
             </span>
             <button
@@ -251,17 +251,17 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                   }}
                   className={`press-bouncy relative flex flex-col items-center justify-center h-10 rounded-xl text-[13px] font-bold transition-colors ${
                     isSelected
-                      ? 'bg-[#EF8A6B] text-white shadow-sm'
+                      ? 'bg-[#E59B9A] text-white shadow-sm'
                       : cell === todayStr
-                        ? 'bg-[#FFF0E8] text-[#D96D4B]'
-                        : 'text-[#47362B] hover:bg-[#FAF2E7]'
+                        ? 'bg-[#FFF0E8] text-[#C27472]'
+                        : 'text-[#544743] hover:bg-[#FAF2E7]'
                   } disabled:opacity-30`}
                 >
                   <span>{dayNum}</span>
                   {spend !== undefined && spend !== 0 && (
                     <span
                       className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
-                        isSelected ? 'bg-white/90' : spend > 0 ? 'bg-[#EF8A6B]' : 'bg-[#59A888]'
+                        isSelected ? 'bg-white/90' : spend > 0 ? 'bg-[#E59B9A]' : 'bg-[#84A376]'
                       }`}
                     />
                   )}
@@ -288,13 +288,13 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                 {summary.count} 笔
               </span>
               {summary.refundCents > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#E2F5EC] text-[#3F8E6F] text-[10px]">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#ECF3E3] text-[#6D8C60] text-[10px]">
                   已冲减 ¥{formatCents(summary.refundCents, { trimZero: true })}
                 </span>
               )}
             </div>
 
-            <div className="mt-1.5 flex items-baseline gap-1 text-[#47362B] tabular-nums">
+            <div className="mt-1.5 flex items-baseline gap-1 text-[#544743] tabular-nums">
               <span className="text-[20px] font-extrabold text-[#B08A72]">¥</span>
               <span className="text-[36px] leading-none font-black tracking-tight">
                 {formatCentsWithComma(summary.netCents)}
@@ -307,20 +307,20 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                 <span>与前一日支出持平</span>
               ) : summary.diffVsYesterdayCents < 0 ? (
                 <>
-                  <TrendingDown className="w-3.5 h-3.5 text-[#59A888]" />
+                  <TrendingDown className="w-3.5 h-3.5 text-[#84A376]" />
                   <span>
                     比前一日少花{' '}
-                    <strong className="text-[#459575] tabular-nums">
+                    <strong className="text-[#749466] tabular-nums">
                       ¥{formatCents(Math.abs(summary.diffVsYesterdayCents), { trimZero: true })}
                     </strong>
                   </span>
                 </>
               ) : (
                 <>
-                  <TrendingUp className="w-3.5 h-3.5 text-[#E57D61]" />
+                  <TrendingUp className="w-3.5 h-3.5 text-[#D48483]" />
                   <span>
                     比前一日多花{' '}
-                    <strong className="text-[#D9694C] tabular-nums">
+                    <strong className="text-[#C27472] tabular-nums">
                       ¥{formatCents(summary.diffVsYesterdayCents, { trimZero: true })}
                     </strong>
                   </span>
@@ -340,40 +340,40 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
 
         {/* 3-Column Budget Strip: Daily Remaining + Period Remaining + Remaining Daily Avg */}
         <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-dashed border-[#EFE2D0]">
-          {/* 1. Daily Remaining Budget */}
-          <div className="rounded-2xl bg-[#FBF6EE] border border-[#F1E5D5] p-2.5 flex flex-col justify-between">
-            <div className="text-[11px] font-bold text-[#8F7B6D] truncate">
+          {/* 1. Daily Remaining Budget (Soft Matcha Paper Tile) */}
+          <div className="rounded-2xl bg-[#F5F8EE] border-[1.5px] border-[#DCE5CC] p-2.5 flex flex-col justify-between">
+            <div className="text-[11px] font-bold text-[#7A8769] truncate">
               {dailyOver ? '今日超支' : '今日剩余'}
             </div>
             <div
               className={`mt-1 text-[16px] leading-tight font-black tabular-nums ${
-                dailyOver ? 'text-[#E26D6D]' : 'text-[#47362B]'
+                dailyOver ? 'text-[#CF7474]' : 'text-[#544743]'
               }`}
             >
               {dailyOver ? '-' : ''}¥
               {formatCents(Math.abs(summary.dailyRemainingCents), { trimZero: true })}
             </div>
-            <div className="mt-2 h-1.5 rounded-full bg-[#EFE3D2] overflow-hidden">
+            <div className="mt-2 h-1.5 rounded-full bg-[#E3EAD6] overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${Math.min(100, summary.dailyUsedPercent)}%`,
                   background: dailyOver
-                    ? '#E26D6D'
+                    ? '#D98686'
                     : summary.dailyUsedPercent >= 80
-                      ? '#F2A950'
-                      : '#68B897',
+                      ? '#E4C27D'
+                      : '#9CB482',
                 }}
               />
             </div>
-            <div className="mt-1.5 text-[10px] font-semibold text-[#B09B8B] tabular-nums truncate">
+            <div className="mt-1.5 text-[10px] font-semibold text-[#97A288] tabular-nums truncate">
               日额 ¥{formatCents(summary.dailyBudgetCents, { trimZero: true })}
             </div>
           </div>
 
-          {/* 2. Monthly / Billing Cycle Remaining Budget */}
-          <div className="rounded-2xl bg-[#FBF6EE] border border-[#F1E5D5] p-2.5 flex flex-col justify-between">
-            <div className="text-[11px] font-bold text-[#8F7B6D] truncate">
+          {/* 2. Monthly / Billing Cycle Remaining Budget (Soft Sky-Blue Paper Tile) */}
+          <div className="rounded-2xl bg-[#F1F6FB] border-[1.5px] border-[#D3E1EE] p-2.5 flex flex-col justify-between">
+            <div className="text-[11px] font-bold text-[#6E859C] truncate">
               {summary.period.isCustomCycle
                 ? monthOver
                   ? '本期超支'
@@ -384,43 +384,43 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
             </div>
             <div
               className={`mt-1 text-[16px] leading-tight font-black tabular-nums ${
-                monthOver ? 'text-[#E26D6D]' : 'text-[#47362B]'
+                monthOver ? 'text-[#CF7474]' : 'text-[#544743]'
               }`}
             >
               {monthOver ? '-' : ''}¥
               {formatCents(Math.abs(summary.monthlyRemainingCents), { trimZero: true })}
             </div>
-            <div className="mt-2 h-1.5 rounded-full bg-[#EFE3D2] overflow-hidden">
+            <div className="mt-2 h-1.5 rounded-full bg-[#DCE7F2] overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${Math.min(100, summary.monthlyUsedPercent)}%`,
                   background: monthOver
-                    ? '#E26D6D'
+                    ? '#D98686'
                     : summary.monthlyUsedPercent >= 80
-                      ? '#F2A950'
-                      : '#EF9C7C',
+                      ? '#E4C27D'
+                      : '#9CB8D2',
                 }}
               />
             </div>
-            <div className="mt-1.5 text-[10px] font-semibold text-[#B09B8B] tabular-nums truncate">
+            <div className="mt-1.5 text-[10px] font-semibold text-[#8C9FB2] tabular-nums truncate">
               {summary.period.shortRange
                 ? summary.period.shortRange
                 : `月额 ¥${formatCents(summary.monthlyBudgetCents, { trimZero: true })}`}
             </div>
           </div>
 
-          {/* 3. Remaining Daily Average Budget for Rest of Period */}
-          <div className="rounded-2xl bg-[#FFF6EC] border border-[#F5DFC6] p-2.5 flex flex-col justify-between">
-            <div className="text-[11px] font-bold text-[#9A7152] truncate">剩余日均</div>
+          {/* 3. Remaining Daily Average Budget (Soft Butter-Yellow Paper Tile) */}
+          <div className="rounded-2xl bg-[#FDF7E7] border-[1.5px] border-[#ECE0BE] p-2.5 flex flex-col justify-between">
+            <div className="text-[11px] font-bold text-[#94805A] truncate">剩余日均</div>
             <div
               className={`mt-1 text-[16px] leading-tight font-black tabular-nums ${
-                monthOver ? 'text-[#E26D6D]' : 'text-[#C96442]'
+                monthOver ? 'text-[#CF7474]' : 'text-[#8C6D44]'
               }`}
             >
               ¥{formatCents(summary.periodRemainingDailyAvgCents, { trimZero: true })}
             </div>
-            <div className="mt-2 h-1.5 rounded-full bg-[#F3DFCA] overflow-hidden">
+            <div className="mt-2 h-1.5 rounded-full bg-[#F1E6C8] overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
@@ -432,11 +432,11 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                           ? (summary.periodRemainingDailyAvgCents / summary.dailyBudgetCents) * 100
                           : 100,
                       )}%`,
-                  background: monthOver ? '#E26D6D' : '#F2A950',
+                  background: monthOver ? '#D98686' : '#DFC27E',
                 }}
               />
             </div>
-            <div className="mt-1.5 text-[10px] font-semibold text-[#B88F6E] tabular-nums truncate">
+            <div className="mt-1.5 text-[10px] font-semibold text-[#B09B75] tabular-nums truncate">
               {monthOver ? '本期已超预算' : `未来 ${summary.periodRemainingDays} 天可花`}
             </div>
           </div>
@@ -447,9 +447,9 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
       {positiveCategoryStats.length > 0 && (
         <div className="card-cream rounded-[24px] p-4">
           <div className="flex items-center justify-between mb-2.5">
-            <h2 className="text-[13px] font-extrabold text-[#47362B] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#EF8A6B]" />
-              <span>当日大类占比</span>
+            <h2 className="text-[13px] font-extrabold text-[#544743] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#DFA09F]" />
+              <span className="crayon-highlight">当日大类占比</span>
             </h2>
             <span className="text-[11px] font-semibold text-[#A59284]">
               共 {positiveCategoryStats.length} 个大类
@@ -498,8 +498,10 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
       {/* Daily Transaction List */}
       <div className="card-cream rounded-[24px] p-4">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[13px] font-extrabold text-[#47362B]">
-            {isToday ? '今日支出明细' : `${displayDate.title} 支出明细`}
+          <h2 className="text-[13px] font-extrabold text-[#544743]">
+            <span className="crayon-highlight-yellow">
+              {isToday ? '今日支出明细' : `${displayDate.title} 支出明细`}
+            </span>
           </h2>
           {summary.count > 0 && (
             <span className="text-[11px] font-semibold text-[#A59284]">点击条目可微调</span>
@@ -519,7 +521,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
               <button
                 type="button"
                 onClick={onOpenAdd}
-                className="press-bouncy inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-bold shadow-sm"
+                className="press-bouncy inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#E59B9A] text-white text-[13px] font-bold shadow-sm"
               >
                 <Plus className="w-4 h-4" />
                 <span>手动记一笔</span>
@@ -527,7 +529,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
               <button
                 type="button"
                 onClick={onOpenScreenshotImport}
-                className="press-bouncy inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#FFF2EA] text-[#D96D4B] border border-[#F7D7C7] text-[13px] font-bold"
+                className="press-bouncy inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#FDF0EE] text-[#C27472] border border-[#EBCAC6] text-[13px] font-bold"
               >
                 <Camera className="w-4 h-4" />
                 <span>截图批量导入</span>
@@ -555,13 +557,13 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                      className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 border-[1.5px] border-[#DECBC0]"
                       style={{ backgroundColor: cat.bgColor }}
                     >
-                      <CategoryGlyph icon={cat.icon} color={cat.color} size={22} />
+                      <CategoryGlyph icon={cat.icon} color={cat.color} size={21} />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[14px] font-extrabold text-[#47362B] truncate">
+                      <div className="text-[14px] font-extrabold text-[#544743] truncate">
                         {tx.note || cat.name}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#A59284] flex-wrap">
@@ -569,7 +571,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                         <span>·</span>
                         <span className="tabular-nums">{tx.time}</span>
                         {isRefund && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#E2F5EC] text-[#3F8E6F]">
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#ECF3E3] text-[#6D8C60]">
                             <RotateCcw className="w-2.5 h-2.5" />
                             退款
                           </span>
@@ -590,7 +592,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
 
                   <div
                     className={`text-[16px] font-black tabular-nums shrink-0 ${
-                      isRefund ? 'text-[#489A78]' : 'text-[#47362B]'
+                      isRefund ? 'text-[#749466]' : 'text-[#544743]'
                     }`}
                   >
                     {isRefund ? '+' : '-'}¥{formatCents(tx.amountCents)}

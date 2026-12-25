@@ -260,19 +260,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-4 pb-28 pt-1">
-      <h1 className="text-[18px] font-black text-[#47362B] px-1">小账本设置</h1>
+      <h1 className="text-[18px] font-black text-[#544743] px-1">
+        <span className="crayon-highlight">小账本设置</span>
+      </h1>
 
       {/* 1. Collapsible Bank Card + Payday Billing Cycle + Budget */}
       <div className="card-cream rounded-[26px] p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#47362B]">
-            <CreditCard className="w-4 h-4 text-[#EF8A6B]" />
+          <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#544743]">
+            <CreditCard className="w-4 h-4 text-[#E59B9A]" />
             <span>专属银行卡名片 & 账期预算</span>
           </div>
           <button
             type="button"
             onClick={() => setCardBudgetExpanded((v) => !v)}
-            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0E6] text-[#D96D4B] text-[12px] font-bold"
+            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FDF0EE] text-[#C27472] text-[12px] font-bold"
           >
             {cardBudgetExpanded ? (
               <>
@@ -324,7 +326,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="grid grid-cols-3 gap-2 pt-0.5">
             <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE3D2] px-2.5 py-2">
               <div className="text-[10px] font-bold text-[#A59284]">月度账期</div>
-              <div className="mt-0.5 text-[12px] font-extrabold text-[#47362B] truncate">
+              <div className="mt-0.5 text-[12px] font-extrabold text-[#544743] truncate">
                 {settings.budget.billingStartDay === 1
                   ? '自然月'
                   : `每月${settings.budget.billingStartDay}号起`}
@@ -332,13 +334,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE3D2] px-2.5 py-2">
               <div className="text-[10px] font-bold text-[#A59284]">每期月预算</div>
-              <div className="mt-0.5 text-[12px] font-black text-[#47362B] tabular-nums">
+              <div className="mt-0.5 text-[12px] font-black text-[#544743] tabular-nums">
                 ¥{formatCents(settings.budget.monthlyBudgetCents, { trimZero: true })}
               </div>
             </div>
             <div className="rounded-2xl bg-[#FAF4EB] border border-[#EFE3D2] px-2.5 py-2">
               <div className="text-[10px] font-bold text-[#A59284]">每日预算</div>
-              <div className="mt-0.5 text-[12px] font-black text-[#47362B] tabular-nums">
+              <div className="mt-0.5 text-[12px] font-black text-[#544743] tabular-nums">
                 ¥{formatCents(savedDailyBudgetCents, { trimZero: true })}
               </div>
             </div>
@@ -352,14 +354,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
                 placeholder="银行名称"
-                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none focus:ring-2 focus:ring-[#E59B9A]/40"
               />
               <input
                 type="text"
                 value={cardAlias}
                 onChange={(e) => setCardAlias(e.target.value)}
                 placeholder="卡片昵称"
-                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none focus:ring-2 focus:ring-[#E59B9A]/40"
               />
               <input
                 type="text"
@@ -368,7 +370,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={lastFour}
                 onChange={(e) => setLastFour(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="尾号4位"
-                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#E59B9A]/40"
               />
             </div>
 
@@ -376,7 +378,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
-                  <CalendarRange className="w-4 h-4 text-[#EF8A6B]" />
+                  <CalendarRange className="w-4 h-4 text-[#E59B9A]" />
                   <span>月度账期起止日</span>
                 </div>
                 <select
@@ -385,7 +387,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     setBillingStartDay(normalizeBillingStartDay(Number(e.target.value)))
                   }
                   aria-label="选择每月账期起始日"
-                  className="px-2.5 py-1.5 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#47362B] focus:outline-none"
+                  className="px-2.5 py-1.5 rounded-xl bg-[#FAF3E8] text-[12px] font-extrabold text-[#544743] focus:outline-none"
                 >
                   {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
                     <option key={day} value={day}>
@@ -405,7 +407,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       onClick={() => setBillingStartDay(item.day)}
                       className={`press-bouncy px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
                         active
-                          ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                          ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
                           : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
                       }`}
                     >
@@ -426,7 +428,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="pt-2.5 border-t border-dashed border-[#EFE3D2] space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#5C4638]">
-                  <Wallet className="w-4 h-4 text-[#EF8A6B]" />
+                  <Wallet className="w-4 h-4 text-[#E59B9A]" />
                   <span>每期月预算（元）</span>
                 </div>
                 <input
@@ -434,7 +436,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   inputMode="decimal"
                   value={monthlyBudgetYuan}
                   onChange={(e) => setMonthlyBudgetYuan(e.target.value)}
-                  className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                  className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#544743] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#E59B9A]/40"
                 />
               </div>
 
@@ -451,7 +453,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={() => setUseCustomDaily((v) => !v)}
                   className={`w-12 h-7 rounded-full p-1 transition-colors ${
-                    useCustomDaily ? 'bg-[#EF8A6B]' : 'bg-[#E2D5C5]'
+                    useCustomDaily ? 'bg-[#E59B9A]' : 'bg-[#E2D5C5]'
                   }`}
                 >
                   <div
@@ -470,7 +472,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     inputMode="decimal"
                     value={dailyBudgetYuan}
                     onChange={(e) => setDailyBudgetYuan(e.target.value)}
-                    className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#47362B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF8A6B]/40"
+                    className="w-28 text-right px-3 py-1.5 rounded-xl bg-[#FAF3E8] text-[14px] font-black text-[#544743] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#E59B9A]/40"
                   />
                 </div>
               )}
@@ -479,7 +481,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={handleSaveCardAndBudget}
-              className="press-bouncy w-full py-2.5 rounded-2xl bg-[#EF8A6B] text-white text-[13px] font-extrabold shadow-xs"
+              className="press-bouncy w-full py-2.5 rounded-2xl bg-[#E59B9A] text-white text-[13px] font-extrabold shadow-xs"
             >
               保存名片、账期与预算
             </button>
@@ -490,11 +492,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* 2. Category Management */}
       <div className="card-cream rounded-[26px] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-extrabold text-[#47362B]">支出大类管理</h2>
+          <h2 className="text-[14px] font-extrabold text-[#544743]">支出大类管理</h2>
           <button
             type="button"
             onClick={() => setAddingCat((v) => !v)}
-            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0E6] text-[#D96D4B] text-[12px] font-bold"
+            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FDF0EE] text-[#C27472] text-[12px] font-bold"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{addingCat ? '收起' : '新增大类'}</span>
@@ -509,7 +511,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) => setNewCatName(e.target.value)}
               maxLength={8}
               placeholder="输入大类名称（如：宠物、美妆、咖啡）"
-              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[13px] font-bold text-[#47362B] focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[13px] font-bold text-[#544743] focus:outline-none"
             />
             <div className="flex flex-wrap gap-1.5">
               {CATEGORY_ICON_KEYS.map((item) => {
@@ -521,7 +523,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     onClick={() => setNewCatIcon(item.key)}
                     className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
-                      active ? 'bg-white border-[#EF8A6B] shadow-2xs' : 'bg-white/60 border-transparent'
+                      active ? 'bg-white border-[#E59B9A] shadow-2xs' : 'bg-white/60 border-transparent'
                     }`}
                     title={item.label}
                   >
@@ -551,7 +553,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={handleAddCategory}
-              className="press-bouncy w-full py-2 rounded-xl bg-[#47362B] text-white text-[12px] font-bold"
+              className="press-bouncy w-full py-2 rounded-xl bg-[#544743] text-white text-[12px] font-bold"
             >
               确认添加大类
             </button>
@@ -571,7 +573,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 >
                   <CategoryGlyph icon={cat.icon} color={cat.color} size={15} />
                 </span>
-                <span className="text-[12px] font-bold text-[#47362B] truncate">{cat.name}</span>
+                <span className="text-[12px] font-bold text-[#544743] truncate">{cat.name}</span>
               </div>
               <button
                 type="button"
@@ -590,14 +592,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="card-cream rounded-[26px] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 text-[#EF8A6B] shrink-0" />
+            <Sparkles className="w-4 h-4 text-[#E59B9A] shrink-0" />
             <div className="min-w-0">
-              <div className="text-[14px] font-extrabold text-[#47362B]">截图 AI 自动识别配置</div>
+              <div className="text-[14px] font-extrabold text-[#544743]">截图 AI 自动识别配置</div>
               {!aiConfigExpanded && (
                 <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#9A8577] truncate">
                   <span>{activeAiPresetInfo.label}</span>
                   <span>·</span>
-                  <span className={hasSavedKey ? 'text-[#489A78] font-bold' : 'text-[#C5906A]'}>
+                  <span className={hasSavedKey ? 'text-[#749466] font-bold' : 'text-[#C5906A]'}>
                     {hasSavedKey ? `已配置 (${settings.aiVision.model})` : '未填 API Key'}
                   </span>
                 </div>
@@ -608,7 +610,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={() => setAiConfigExpanded((v) => !v)}
-            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFF0E6] text-[#D96D4B] text-[12px] font-bold shrink-0"
+            className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FDF0EE] text-[#C27472] text-[12px] font-bold shrink-0"
           >
             {aiConfigExpanded ? (
               <>
@@ -634,7 +636,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onClick={() => handlePresetSwitch(p.preset)}
                   className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
                     aiPreset === p.preset
-                      ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                      ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
                       : 'bg-[#FAF3E8] border-transparent text-[#7D6656]'
                   }`}
                 >
@@ -648,7 +650,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={aiKey}
                 onChange={(e) => setAiKey(e.target.value)}
                 placeholder="粘贴 API Key（仅存在本机 IndexedDB）"
-                className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+                className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none"
               />
               <button
                 type="button"
@@ -664,20 +666,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value)}
                 placeholder="模型名"
-                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none"
               />
               <input
                 type="text"
                 value={aiBaseUrl}
                 onChange={(e) => setAiBaseUrl(e.target.value)}
                 placeholder="Base URL"
-                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+                className="px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none"
               />
             </div>
             <button
               type="button"
               onClick={handleSaveAiConfig}
-              className="press-bouncy w-full py-2.5 rounded-2xl bg-[#47362B] text-white text-[13px] font-extrabold"
+              className="press-bouncy w-full py-2.5 rounded-2xl bg-[#544743] text-white text-[13px] font-extrabold"
             >
               保存 AI 识图配置
             </button>
@@ -687,7 +689,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* 4. Local Backup & Export */}
       <div className="card-cream rounded-[26px] p-4 space-y-3">
-        <h2 className="text-[14px] font-extrabold text-[#47362B]">
+        <h2 className="text-[14px] font-extrabold text-[#544743]">
           本地数据备份与导出（共 {transactions.length} 笔）
         </h2>
         <div className="grid grid-cols-3 gap-2">
@@ -696,7 +698,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={handleExportJson}
             className="press-bouncy flex flex-col items-center gap-1.5 py-3 px-2 rounded-2xl bg-[#FAF3E8] text-[#5C4638]"
           >
-            <Download className="w-4 h-4 text-[#EF8A6B]" />
+            <Download className="w-4 h-4 text-[#E59B9A]" />
             <span className="text-[11px] font-extrabold">备份 JSON</span>
           </button>
 
@@ -714,7 +716,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={handleExportCsv}
             className="press-bouncy flex flex-col items-center gap-1.5 py-3 px-2 rounded-2xl bg-[#FAF3E8] text-[#5C4638]"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#59A888]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#84A376]" />
             <span className="text-[11px] font-extrabold">导出 Excel</span>
           </button>
         </div>
@@ -729,8 +731,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* 5. iPhone Home Screen + Nightly Reminder Tip */}
       <div className="card-cream rounded-[26px] p-4 space-y-2">
-        <div className="flex items-center gap-2 text-[13px] font-extrabold text-[#47362B]">
-          <BellRing className="w-4 h-4 text-[#EF8A6B]" />
+        <div className="flex items-center gap-2 text-[13px] font-extrabold text-[#544743]">
+          <BellRing className="w-4 h-4 text-[#E59B9A]" />
           <span>iPhone 使用 & 每晚日结小贴士</span>
         </div>
         <ol className="text-[12px] text-[#7D6656] space-y-1.5 pl-4 list-decimal leading-relaxed font-medium">

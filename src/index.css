@@ -1,20 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --cream-bg: #fbf7f0;
-  --cream-card: #ffffff;
-  --cream-soft: #f5ede1;
-  --cream-border: #efe3d2;
-  --cocoa-ink: #47362b;
-  --cocoa-sub: #8f7b6d;
-  --cocoa-muted: #b5a395;
-  --peach-accent: #ef8a6b;
-  --peach-soft: #ffe8df;
-  --mint-safe: #59a888;
-  --mint-soft: #e2f5ec;
-  --coral-warn: #e26d6d;
-  --coral-soft: #fde7e7;
-  --honey-gold: #f5b95b;
+  --paper-bg: #fffbf6;
+  --paper-card: #fffefb;
+  --paper-soft: #f9f2e9;
+  --pencil-ink: #544743;
+  --pencil-sub: #8d7e78;
+  --pencil-muted: #b6a8a1;
+  --pencil-line: #dbc9ba;
+  --pencil-outline: #7c6b63;
+  --crayon-pink: #eca1a1;
+  --crayon-pink-deep: #cf7d7d;
+  --crayon-pink-soft: #fce6e5;
+  --crayon-yellow: #ead08e;
+  --crayon-yellow-soft: #fbf3d8;
+  --crayon-blue: #b4cbe0;
+  --crayon-blue-soft: #e7f0f8;
+  --crayon-green: #b7cca0;
+  --crayon-green-soft: #edf3e4;
 }
 
 * {
@@ -26,8 +29,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--cream-bg);
-  color: var(--cocoa-ink);
+  background-color: var(--paper-bg);
+  color: var(--pencil-ink);
   font-family:
     'SF Pro Rounded',
     ui-rounded,
@@ -43,15 +46,24 @@ body {
 }
 
 input,
-textarea {
+textarea,
+select {
   user-select: text;
 }
 
-/* Soft notebook dot-grid whisper in background */
+/* Warm hand-drawn notebook graph-grid paper with whisper-soft blush paper tint */
 .cream-journal-bg {
-  background-color: var(--cream-bg);
-  background-image: radial-gradient(rgba(196, 169, 138, 0.17) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-color: #fffbf6;
+  background-image:
+    linear-gradient(to right, rgba(226, 204, 192, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 204, 192, 0.24) 1px, transparent 1px),
+    radial-gradient(circle at 12% 4%, rgba(252, 224, 222, 0.42) 0%, transparent 38%),
+    radial-gradient(circle at 90% 10%, rgba(251, 240, 212, 0.42) 0%, transparent 36%);
+  background-size:
+    22px 22px,
+    22px 22px,
+    100% 100%,
+    100% 100%;
 }
 
 .tabular-nums {
@@ -66,17 +78,78 @@ textarea {
   padding-bottom: max(14px, env(safe-area-inset-bottom));
 }
 
+/* Hand-drawn sketchbook double-bordered paper card (inspired by reference notebook card) */
 .card-cream {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(239, 227, 210, 0.9);
+  background: rgba(255, 254, 251, 0.96);
+  border: 1.5px solid #decbc0;
+  border-radius: 22px 25px 23px 24px / 24px 22px 25px 23px;
   box-shadow:
-    0 6px 22px -10px rgba(133, 99, 69, 0.14),
-    0 1px 3px rgba(133, 99, 69, 0.05);
+    inset 0 0 0 2.5px #fffefb,
+    inset 0 0 0 3.5px rgba(232, 214, 202, 0.52),
+    0 3px 0 rgba(226, 206, 194, 0.72),
+    0 8px 18px -12px rgba(130, 102, 88, 0.16);
 }
 
+/* Soft pastel crayon highlighter brush stroke under titles */
+.crayon-highlight {
+  background-image: linear-gradient(
+    transparent 56%,
+    rgba(246, 204, 202, 0.58) 56%,
+    rgba(246, 204, 202, 0.48) 92%,
+    transparent 92%
+  );
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.crayon-highlight-yellow {
+  background-image: linear-gradient(
+    transparent 56%,
+    rgba(244, 226, 174, 0.65) 56%,
+    rgba(244, 226, 174, 0.5) 92%,
+    transparent 92%
+  );
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+/* Crayon sticker-style pill */
+.sketch-pill {
+  background: #fffdf9;
+  border: 1.5px solid #decbc0;
+  box-shadow: 0 2px 0 rgba(226, 208, 196, 0.75);
+}
+
+/* Crayon soft coral-peach rounded-square primary button (matching reference '+' button!) */
+.sketch-btn-primary {
+  background: linear-gradient(180deg, #f3b1b0 0%, #e99a9a 100%);
+  border: 1.5px solid #d58484;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    0 3px 0 #d48282;
+}
+
+/* Hand-drawn sketchbook bottom dock */
+.sketch-dock {
+  background: rgba(255, 253, 249, 0.96);
+  border: 1.5px solid #d8c3b6;
+  box-shadow:
+    inset 0 0 0 2px #fffdf9,
+    0 4px 0 rgba(224, 204, 192, 0.8),
+    0 12px 24px -10px rgba(124, 96, 84, 0.18);
+}
+
+/* Cozy pencil-outlined calculator key */
+.sketch-key {
+  background: #fffefb;
+  border: 1.5px solid #e2d1c4;
+  box-shadow: 0 2.5px 0 #e5d5c9;
+}
+
+/* Hand-drawn subtle tape/card strip */
 .card-soft-pill {
-  background: #faf3e8;
-  border: 1px solid #f0e3d1;
+  background: #faf3ea;
+  border: 1.5px dashed #e2cfc1;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -89,17 +162,17 @@ textarea {
 
 @keyframes floatGentle {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(0px) rotate(-1deg);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-2.5px) rotate(1deg);
   }
 }
 
 @keyframes sheetSlideUp {
   from {
     transform: translateY(100%);
-    opacity: 0.7;
+    opacity: 0.75;
   }
   to {
     transform: translateY(0);
@@ -119,11 +192,11 @@ textarea {
 }
 
 .animate-float {
-  animation: floatGentle 3.4s ease-in-out infinite;
+  animation: floatGentle 3.6s ease-in-out infinite;
 }
 
 .animate-sheet-up {
-  animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: sheetSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-pop-in {
@@ -134,5 +207,5 @@ textarea {
   transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
 }
 .press-bouncy:active {
-  transform: scale(0.95);
+  transform: translateY(1.5px) scale(0.96);
 }

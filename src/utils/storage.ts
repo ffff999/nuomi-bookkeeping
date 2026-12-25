@@ -17,15 +17,15 @@ const DB_NAME = 'nuomi-bookkeeping-db';
 const DB_VERSION = 1;
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'food', name: '餐饮', icon: 'food', color: '#D97757', bgColor: '#FFE8DC', order: 0 },
-  { id: 'drink', name: '饮品零食', icon: 'drink', color: '#C97A8B', bgColor: '#FCE4EC', order: 1 },
-  { id: 'transport', name: '交通', icon: 'transport', color: '#5A8EC9', bgColor: '#E1F0FF', order: 2 },
-  { id: 'shopping', name: '购物', icon: 'shopping', color: '#9D75CB', bgColor: '#EFE6FA', order: 3 },
-  { id: 'daily', name: '日用', icon: 'daily', color: '#5FA687', bgColor: '#DFF4EA', order: 4 },
-  { id: 'home', name: '居家账单', icon: 'home', color: '#C79246', bgColor: '#FFF0D4', order: 5 },
-  { id: 'fun', name: '娱乐', icon: 'fun', color: '#D9729D', bgColor: '#FFE3F0', order: 6 },
-  { id: 'health', name: '医疗', icon: 'health', color: '#5CA5A8', bgColor: '#DFF3F4', order: 7 },
-  { id: 'other', name: '其他', icon: 'other', color: '#8F8275', bgColor: '#EFEAE2', order: 8 },
+  { id: 'food', name: '餐饮', icon: 'food', color: '#C68478', bgColor: '#FBE8E4', order: 0 },
+  { id: 'drink', name: '饮品零食', icon: 'drink', color: '#C48A95', bgColor: '#FBEAEF', order: 1 },
+  { id: 'transport', name: '交通', icon: 'transport', color: '#7896B2', bgColor: '#E7F0F7', order: 2 },
+  { id: 'shopping', name: '购物', icon: 'shopping', color: '#9D86AF', bgColor: '#F1EBF6', order: 3 },
+  { id: 'daily', name: '日用', icon: 'daily', color: '#8A9E72', bgColor: '#ECF2E2', order: 4 },
+  { id: 'home', name: '居家账单', icon: 'home', color: '#B7935B', bgColor: '#FAF1D9', order: 5 },
+  { id: 'fun', name: '娱乐', icon: 'fun', color: '#B88D72', bgColor: '#F6EBE1', order: 6 },
+  { id: 'health', name: '医疗', icon: 'health', color: '#759D9D', bgColor: '#E6F2F2', order: 7 },
+  { id: 'other', name: '其他', icon: 'other', color: '#8E827B', bgColor: '#F1ECE8', order: 8 },
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {

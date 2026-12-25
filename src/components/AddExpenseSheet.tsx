@@ -174,7 +174,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[440px] bg-[#FBF7F0] rounded-t-[30px] shadow-2xl border-t border-[#EFE3D2] animate-sheet-up safe-bottom max-h-[92dvh] flex flex-col"
+        className="w-full max-w-[440px] bg-[#FFFBF6] rounded-t-[30px] shadow-2xl border-t border-[#EFE3D2] animate-sheet-up safe-bottom max-h-[92dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drag handle */}
@@ -190,7 +190,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               onClick={() => setType('expense')}
               className={`px-3.5 py-1.5 rounded-xl text-[12px] font-extrabold transition-all ${
                 !isRefund
-                  ? 'bg-white text-[#D96D4B] shadow-xs'
+                  ? 'bg-white text-[#C27472] shadow-xs'
                   : 'text-[#8F7B6D]'
               }`}
             >
@@ -201,7 +201,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               onClick={() => setType('refund')}
               className={`px-3.5 py-1.5 rounded-xl text-[12px] font-extrabold transition-all ${
                 isRefund
-                  ? 'bg-white text-[#489A78] shadow-xs'
+                  ? 'bg-white text-[#749466] shadow-xs'
                   : 'text-[#8F7B6D]'
               }`}
             >
@@ -212,7 +212,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Strictly clipped native iOS date picker so it NEVER overlaps the close button */}
             <label className="relative overflow-hidden flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#EFE3D2] text-[12px] font-bold text-[#6B5445] cursor-pointer">
-              <Calendar className="w-3.5 h-3.5 text-[#EF8A6B] shrink-0" />
+              <Calendar className="w-3.5 h-3.5 text-[#E59B9A] shrink-0" />
               <span className="tabular-nums whitespace-nowrap">
                 {date === getTodayStr() ? '今天' : date.slice(5)}
               </span>
@@ -232,7 +232,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                 onClick={handleDelete}
                 className={`press-bouncy relative z-20 px-2.5 py-1.5 rounded-xl text-[12px] font-bold flex items-center gap-1 ${
                   confirmDelete
-                    ? 'bg-[#E26D6D] text-white'
+                    ? 'bg-[#CF7474] text-white'
                     : 'bg-[#FDE9E9] text-[#D25B5B]'
                 }`}
               >
@@ -283,7 +283,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                   {isRefund ? '退款回款冲减' : activeCategory?.name ?? '支出'}
                 </div>
                 {pendingCalc && previewCents !== null && previewCents > 0 && (
-                  <div className="text-[11px] font-bold text-[#EF8A6B] tabular-nums">
+                  <div className="text-[11px] font-bold text-[#E59B9A] tabular-nums">
                     = ¥{formatCents(previewCents, { trimZero: true })}
                   </div>
                 )}
@@ -293,7 +293,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             <div className="text-right tabular-nums">
               <div
                 className={`text-[28px] leading-none font-black tracking-tight ${
-                  isRefund ? 'text-[#449674]' : 'text-[#47362B]'
+                  isRefund ? 'text-[#449674]' : 'text-[#544743]'
                 }`}
               >
                 <span className="text-[17px] mr-0.5 opacity-70">{isRefund ? '+¥' : '¥'}</span>
@@ -329,14 +329,14 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                   }
                 >
                   <span
-                    className="w-10 h-10 rounded-2xl flex items-center justify-center"
+                    className="w-10 h-10 rounded-full flex items-center justify-center border-[1.5px] border-[#DECBC0]"
                     style={{ backgroundColor: cat.bgColor }}
                   >
-                    <CategoryGlyph icon={cat.icon} color={cat.color} size={20} />
+                    <CategoryGlyph icon={cat.icon} color={cat.color} size={19} />
                   </span>
                   <span
                     className={`mt-1 text-[11px] truncate max-w-full ${
-                      active ? 'font-extrabold text-[#47362B]' : 'font-semibold text-[#8F7B6D]'
+                      active ? 'font-extrabold text-[#544743]' : 'font-semibold text-[#8F7B6D]'
                     }`}
                   >
                     {cat.name}
@@ -354,7 +354,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               onChange={(e) => setNote(e.target.value)}
               placeholder="写点明细备注（选填，例如：楼下牛肉面）"
               maxLength={30}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-[#EFE3D2] text-[13px] font-semibold text-[#47362B] placeholder:text-[#C0AFA1] focus:outline-none focus:border-[#EF8A6B]"
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-[#EFE3D2] text-[13px] font-semibold text-[#544743] placeholder:text-[#C0AFA1] focus:outline-none focus:border-[#E59B9A]"
             />
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               {frequentNotes.map((chip) => (
@@ -364,7 +364,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                   onClick={() => setNote(chip)}
                   className={`press-bouncy shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                     note === chip
-                      ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                      ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
                       : 'bg-[#F5EDE1] border-[#EDE0CE] text-[#7D6656]'
                   }`}
                 >
@@ -383,7 +383,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                 key={k}
                 type="button"
                 onClick={() => appendKey(k)}
-                className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[20px] font-extrabold text-[#47362B] shadow-2xs tabular-nums"
+                className="sketch-key press-bouncy h-12 rounded-2xl text-[20px] font-extrabold text-[#544743] tabular-nums"
               >
                 {k}
               </button>
@@ -402,7 +402,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                 key={k}
                 type="button"
                 onClick={() => appendKey(k)}
-                className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[20px] font-extrabold text-[#47362B] shadow-2xs tabular-nums"
+                className="sketch-key press-bouncy h-12 rounded-2xl text-[20px] font-extrabold text-[#544743] tabular-nums"
               >
                 {k}
               </button>
@@ -410,7 +410,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             <button
               type="button"
               onClick={() => appendKey('+')}
-              className="press-bouncy h-12 rounded-2xl bg-[#FFF0E5] border border-[#F6D7C3] text-[22px] font-extrabold text-[#D96D4B]"
+              className="press-bouncy h-12 rounded-2xl bg-[#FFF0E5] border border-[#F6D7C3] text-[22px] font-extrabold text-[#C27472]"
             >
               +
             </button>
@@ -420,7 +420,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                 key={k}
                 type="button"
                 onClick={() => appendKey(k)}
-                className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[20px] font-extrabold text-[#47362B] shadow-2xs tabular-nums"
+                className="sketch-key press-bouncy h-12 rounded-2xl text-[20px] font-extrabold text-[#544743] tabular-nums"
               >
                 {k}
               </button>
@@ -428,7 +428,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             <button
               type="button"
               onClick={() => appendKey('-')}
-              className="press-bouncy h-12 rounded-2xl bg-[#FFF0E5] border border-[#F6D7C3] text-[22px] font-extrabold text-[#D96D4B]"
+              className="press-bouncy h-12 rounded-2xl bg-[#FFF0E5] border border-[#F6D7C3] text-[22px] font-extrabold text-[#C27472]"
             >
               −
             </button>
@@ -436,14 +436,14 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             <button
               type="button"
               onClick={() => appendKey('.')}
-              className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[22px] font-extrabold text-[#47362B]"
+              className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[22px] font-extrabold text-[#544743]"
             >
               .
             </button>
             <button
               type="button"
               onClick={() => appendKey('0')}
-              className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[20px] font-extrabold text-[#47362B] tabular-nums"
+              className="press-bouncy h-12 rounded-2xl bg-white border border-[#EDE1D1] text-[20px] font-extrabold text-[#544743] tabular-nums"
             >
               0
             </button>
@@ -468,7 +468,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
                 type="button"
                 onClick={handleSubmit}
                 className={`press-bouncy h-12 rounded-2xl text-white text-[15px] font-extrabold shadow-sm flex items-center justify-center gap-1 ${
-                  isRefund ? 'bg-[#59A888]' : 'bg-[#EF8A6B]'
+                  isRefund ? 'bg-[#84A376]' : 'bg-[#E59B9A]'
                 }`}
               >
                 <Check className="w-4 h-4 stroke-[2.8]" />

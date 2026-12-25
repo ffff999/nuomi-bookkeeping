@@ -194,17 +194,17 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-[440px] bg-[#FBF7F0] rounded-t-[30px] shadow-2xl border-t border-[#EFE3D2] animate-sheet-up safe-bottom max-h-[90dvh] flex flex-col"
+        className="w-full max-w-[440px] bg-[#FFFBF6] rounded-t-[30px] shadow-2xl border-t border-[#EFE3D2] animate-sheet-up safe-bottom max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
         <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[#EFE3D2]">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-2xl bg-[#FFE8DF] text-[#EF8A6B] flex items-center justify-center">
+            <span className="w-8 h-8 rounded-2xl bg-[#FCE6E5] text-[#E59B9A] flex items-center justify-center">
               <Camera className="w-4 h-4" />
             </span>
             <div>
-              <h2 className="text-[15px] font-black text-[#47362B]">
+              <h2 className="text-[15px] font-black text-[#544743]">
                 {inReviewStep ? '确认并微调账单' : '截图批量 AI 识图入账'}
               </h2>
               <p className="text-[11px] font-semibold text-[#9A8577]">
@@ -246,10 +246,10 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className="press-bouncy w-full rounded-3xl border-2 border-dashed border-[#E6D3BC] bg-white/80 hover:bg-white py-6 px-4 flex flex-col items-center text-center"
               >
-                <span className="w-12 h-12 rounded-2xl bg-[#FFF0E6] text-[#EF8A6B] flex items-center justify-center">
+                <span className="w-12 h-12 rounded-2xl bg-[#FDF0EE] text-[#E59B9A] flex items-center justify-center">
                   <ImagePlus className="w-6 h-6" />
                 </span>
-                <span className="mt-2.5 text-[14px] font-extrabold text-[#47362B]">
+                <span className="mt-2.5 text-[14px] font-extrabold text-[#544743]">
                   点此选择账单截图（最多 4 张）
                 </span>
                 <span className="mt-1 text-[11px] font-semibold text-[#9A8577]">
@@ -291,9 +291,9 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                   className="w-full px-3.5 py-2.5 flex items-center justify-between text-left"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Sparkles className="w-4 h-4 text-[#EF8A6B] shrink-0" />
+                    <Sparkles className="w-4 h-4 text-[#E59B9A] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[12px] font-extrabold text-[#47362B] truncate">
+                      <div className="text-[12px] font-extrabold text-[#544743] truncate">
                         AI 视觉接口：{activePresetInfo.label}
                       </div>
                       <div className="text-[11px] font-semibold text-[#9A8577] truncate">
@@ -320,7 +320,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           onClick={() => handlePresetChange(p.preset)}
                           className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
                             localConfig.preset === p.preset
-                              ? 'bg-[#FFE8DF] border-[#EF8A6B] text-[#D96D4B]'
+                              ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
                               : 'bg-white border-[#EFE3D2] text-[#7D6656]'
                           }`}
                         >
@@ -338,7 +338,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                         setLocalConfig((prev) => ({ ...prev, apiKey: e.target.value }))
                       }
                       placeholder="粘贴你的 API Key（仅保存在手机本地）"
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#47362B] focus:outline-none focus:border-[#EF8A6B]"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -348,7 +348,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           setLocalConfig((prev) => ({ ...prev, model: e.target.value }))
                         }
                         placeholder="模型名，如 glm-4v-flash"
-                        className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#47362B] focus:outline-none focus:border-[#EF8A6B]"
+                        className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
                       />
                       <input
                         type="text"
@@ -357,13 +357,13 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           setLocalConfig((prev) => ({ ...prev, baseUrl: e.target.value }))
                         }
                         placeholder="Base URL"
-                        className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#47362B] focus:outline-none focus:border-[#EF8A6B]"
+                        className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleSaveConfig}
-                      className="press-bouncy w-full py-2 rounded-xl bg-[#47362B] text-white text-[12px] font-bold"
+                      className="press-bouncy w-full py-2 rounded-xl bg-[#544743] text-white text-[12px] font-bold"
                     >
                       保存接口配置到本地
                     </button>
@@ -383,7 +383,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                   type="button"
                   disabled={loading}
                   onClick={handleRecognize}
-                  className="press-bouncy w-full py-3.5 rounded-2xl bg-[#EF8A6B] text-white text-[14px] font-extrabold shadow-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="press-bouncy w-full py-3.5 rounded-2xl bg-[#E59B9A] text-white text-[14px] font-extrabold shadow-sm flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -412,10 +412,10 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
               {/* Summary Strip */}
               <div className="rounded-2xl bg-[#FFF4EB] border border-[#F5DCCA] px-3.5 py-2.5 flex items-center justify-between">
                 <span className="text-[12px] font-bold text-[#7D5B45]">
-                  已选 <strong className="text-[#D96D4B]">{selectedDrafts.length}</strong> /{' '}
+                  已选 <strong className="text-[#C27472]">{selectedDrafts.length}</strong> /{' '}
                   {drafts.length} 笔
                 </span>
-                <span className="text-[13px] font-black text-[#47362B] tabular-nums">
+                <span className="text-[13px] font-black text-[#544743] tabular-nums">
                   净支出 ¥{formatCents(selectedNetCents)}
                 </span>
               </div>
@@ -441,7 +441,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           onClick={() => updateDraft(item.tempId, { selected: !item.selected })}
                           className={`w-5 h-5 rounded-lg flex items-center justify-center border shrink-0 ${
                             item.selected
-                              ? 'bg-[#EF8A6B] border-[#EF8A6B] text-white'
+                              ? 'bg-[#E59B9A] border-[#E59B9A] text-white'
                               : 'bg-white border-[#D6C5B2]'
                           }`}
                         >
@@ -458,8 +458,8 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           }
                           className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold shrink-0 ${
                             isRefund
-                              ? 'bg-[#E2F5EC] text-[#3F8E6F]'
-                              : 'bg-[#FFEAE2] text-[#D96D4B]'
+                              ? 'bg-[#ECF3E3] text-[#6D8C60]'
+                              : 'bg-[#FFEAE2] text-[#C27472]'
                           }`}
                         >
                           {isRefund ? '退款' : '支出'}
@@ -471,7 +471,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                           value={item.note}
                           onChange={(e) => updateDraft(item.tempId, { note: e.target.value })}
                           placeholder="消费明细"
-                          className="min-w-0 flex-1 text-[13px] font-extrabold text-[#47362B] bg-transparent border-b border-transparent focus:border-[#EF8A6B] focus:outline-none py-0.5"
+                          className="min-w-0 flex-1 text-[13px] font-extrabold text-[#544743] bg-transparent border-b border-transparent focus:border-[#E59B9A] focus:outline-none py-0.5"
                         />
 
                         {/* Amount Input */}
@@ -485,7 +485,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                             onChange={(e) =>
                               updateDraft(item.tempId, { amountYuan: e.target.value })
                             }
-                            className="w-16 text-right text-[14px] font-black text-[#47362B] bg-transparent tabular-nums focus:outline-none"
+                            className="w-16 text-right text-[14px] font-black text-[#544743] bg-transparent tabular-nums focus:outline-none"
                           />
                         </div>
 
@@ -561,7 +561,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                   type="button"
                   disabled={selectedDrafts.length === 0}
                   onClick={handleConfirmImport}
-                  className="press-bouncy flex-1 py-3 rounded-2xl bg-[#EF8A6B] text-white text-[14px] font-extrabold shadow-sm disabled:opacity-40"
+                  className="press-bouncy flex-1 py-3 rounded-2xl bg-[#E59B9A] text-white text-[14px] font-extrabold shadow-sm disabled:opacity-40"
                 >
                   一键入账（{selectedDrafts.length} 笔）
                 </button>

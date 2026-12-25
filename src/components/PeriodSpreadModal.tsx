@@ -154,17 +154,17 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[440px] bg-[#FBF7F0] rounded-t-[30px] shadow-2xl border-t border-[#EFE3D2] animate-sheet-up safe-bottom max-h-[90dvh] flex flex-col"
+        className="w-full max-w-[440px] bg-[#FFFBF6] rounded-t-[30px] shadow-2xl border-t border-[#EFE3D2] animate-sheet-up safe-bottom max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[#EFE3D2]">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-2xl bg-[#FFE8DF] text-[#EF8A6B] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-2xl bg-[#FCE6E5] text-[#E59B9A] flex items-center justify-center">
               <Layers className="w-4 h-4" />
             </span>
             <div>
-              <h2 className="text-[15px] font-black text-[#47362B]">历史区间均摊补扣预算</h2>
+              <h2 className="text-[15px] font-black text-[#544743]">历史区间均摊补扣预算</h2>
               <p className="text-[11px] font-semibold text-[#9A8577]">
                 输入之前未记账的总花费，自动平均分摊到每一天
               </p>
@@ -187,16 +187,16 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
           <div className="rounded-2xl bg-white border border-[#EFE3D2] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between text-[12px] font-extrabold text-[#5C4638]">
               <span className="flex items-center gap-1.5">
-                <CalendarRange className="w-4 h-4 text-[#EF8A6B]" />
+                <CalendarRange className="w-4 h-4 text-[#E59B9A]" />
                 <span>分摊日期区间</span>
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFF0E6] text-[#D96D4B] tabular-nums">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FDF0EE] text-[#C27472] tabular-nums">
                 共 {dates.length} 天
               </span>
             </div>
 
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-              <label className="relative overflow-hidden flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#FAF3E8] border border-[#EFE2D0] text-[13px] font-extrabold text-[#47362B] tabular-nums cursor-pointer">
+              <label className="relative overflow-hidden flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#FAF3E8] border border-[#EFE2D0] text-[13px] font-extrabold text-[#544743] tabular-nums cursor-pointer">
                 <span className="truncate">{startDate}</span>
                 <input
                   type="date"
@@ -213,7 +213,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
 
               <span className="text-[12px] font-bold text-[#A59284] px-0.5">至</span>
 
-              <label className="relative overflow-hidden flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#FAF3E8] border border-[#EFE2D0] text-[13px] font-extrabold text-[#47362B] tabular-nums cursor-pointer">
+              <label className="relative overflow-hidden flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#FAF3E8] border border-[#EFE2D0] text-[13px] font-extrabold text-[#544743] tabular-nums cursor-pointer">
                 <span className="truncate">{endDate}</span>
                 <input
                   type="date"
@@ -247,7 +247,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
                   setTotalYuan(e.target.value);
                 }}
                 placeholder="例如：1500"
-                className="w-full bg-transparent text-[22px] font-black text-[#47362B] placeholder:text-[#C5B4A5] tabular-nums focus:outline-none"
+                className="w-full bg-transparent text-[22px] font-black text-[#544743] placeholder:text-[#C5B4A5] tabular-nums focus:outline-none"
               />
             </div>
 
@@ -257,7 +257,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
                 <span className="font-bold text-[#855E44]">
                   将均摊到 {startDate.slice(5)} ~ {endDate.slice(5)}（{dates.length} 天）
                 </span>
-                <span className="font-black text-[#D96D4B] tabular-nums">
+                <span className="font-black text-[#C27472] tabular-nums">
                   约 ¥{formatCents(avgDailyCents)}/天
                 </span>
               </div>
@@ -277,7 +277,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
                     onClick={() => setCategoryId(cat.id)}
                     className={`press-bouncy shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-bold border ${
                       active
-                        ? 'bg-white border-[#EF8A6B] text-[#47362B] shadow-2xs'
+                        ? 'bg-white border-[#E59B9A] text-[#544743] shadow-2xs'
                         : 'bg-[#FAF4EB] border-transparent text-[#8F7B6D]'
                     }`}
                   >
@@ -298,7 +298,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
               onChange={(e) => setNote(e.target.value)}
               maxLength={24}
               placeholder="备注（如：10-24号未记账汇总）"
-              className="w-full px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#47362B] focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-bold text-[#544743] focus:outline-none"
             />
           </div>
 
@@ -311,7 +311,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
           <button
             type="button"
             onClick={handleConfirm}
-            className="press-bouncy w-full py-3.5 rounded-2xl bg-[#EF8A6B] text-white text-[14px] font-extrabold shadow-sm flex items-center justify-center gap-1.5"
+            className="press-bouncy w-full py-3.5 rounded-2xl bg-[#E59B9A] text-white text-[14px] font-extrabold shadow-sm flex items-center justify-center gap-1.5"
           >
             <Check className="w-4 h-4 stroke-[2.8]" />
             <span>
@@ -331,7 +331,7 @@ export const PeriodSpreadModal: React.FC<PeriodSpreadModalProps> = ({
                   className="rounded-2xl bg-white border border-[#EFE3D2] px-3 py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-[12px] font-extrabold text-[#47362B] truncate">
+                    <div className="text-[12px] font-extrabold text-[#544743] truncate">
                       {batch.note} · ¥{formatCents(batch.totalCents, { trimZero: true })}
                     </div>
                     <div className="text-[11px] font-semibold text-[#A59284] tabular-nums">

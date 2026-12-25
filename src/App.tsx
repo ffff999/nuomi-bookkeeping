@@ -151,7 +151,7 @@ export const App: React.FC = () => {
       {/* Global Soft Toast */}
       {toast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] safe-top pointer-events-none">
-          <div className="px-4 py-2 rounded-full bg-[#47362B] text-[#FFF9F2] text-[12px] font-extrabold shadow-lg animate-pop-in">
+          <div className="px-4 py-2 rounded-full bg-[#544743] text-[#FFF9F2] text-[12px] font-extrabold shadow-lg animate-pop-in">
             {toast}
           </div>
         </div>
@@ -214,18 +214,20 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Symmetrical Frosted Cream Bottom Dock */}
+      {/* Sketchbook Bottom Dock */}
       <nav
         aria-label="底部导航"
         className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none"
       >
         <div className="max-w-[440px] mx-auto px-4 pb-3 safe-bottom">
-          <div className="pointer-events-auto relative bg-white/90 backdrop-blur-md border border-[#EFE2D0] rounded-[28px] px-2 py-1.5 shadow-[0_10px_30px_-10px_rgba(125,90,58,0.22)] grid grid-cols-5 items-center">
+          <div className="sketch-dock pointer-events-auto relative rounded-[26px] px-2 py-1.5 grid grid-cols-5 items-center">
             <button
               type="button"
               onClick={() => setActiveTab('daily')}
               className={`press-bouncy flex flex-col items-center py-1.5 rounded-2xl ${
-                activeTab === 'daily' ? 'text-[#E57D5D]' : 'text-[#A08C7D]'
+                activeTab === 'daily'
+                  ? 'bg-[#FCE8E6] text-[#C67472]'
+                  : 'text-[#968781]'
               }`}
             >
               <NotebookPen className="w-5 h-5" />
@@ -236,14 +238,16 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setActiveTab('monthly')}
               className={`press-bouncy flex flex-col items-center py-1.5 rounded-2xl ${
-                activeTab === 'monthly' ? 'text-[#E57D5D]' : 'text-[#A08C7D]'
+                activeTab === 'monthly'
+                  ? 'bg-[#E8F0F8] text-[#6D8BA6]'
+                  : 'text-[#968781]'
               }`}
             >
               <BarChart3 className="w-5 h-5" />
               <span className="text-[10px] font-extrabold mt-0.5">月度</span>
             </button>
 
-            {/* Center Raised Cute '+' Button */}
+            {/* Center Cute Crayon Coral-Pink Rounded-Square '+' Button (matching reference!) */}
             <div className="flex justify-center -mt-6">
               <button
                 type="button"
@@ -251,7 +255,7 @@ export const App: React.FC = () => {
                   setEditingTx(null);
                   setAddSheetOpen(true);
                 }}
-                className="press-bouncy w-14 h-14 rounded-full bg-gradient-to-br from-[#F49B7C] to-[#E67757] text-white shadow-[0_10px_20px_-6px_rgba(230,119,87,0.65)] border-4 border-[#FBF7F0] flex items-center justify-center"
+                className="sketch-btn-primary press-bouncy w-14 h-14 rounded-[20px] text-white flex items-center justify-center"
                 aria-label="记一笔"
               >
                 <Plus className="w-7 h-7 stroke-[2.8]" />
@@ -261,7 +265,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setScreenshotOpen(true)}
-              className="press-bouncy flex flex-col items-center py-1.5 rounded-2xl text-[#A08C7D] hover:text-[#E57D5D]"
+              className="press-bouncy flex flex-col items-center py-1.5 rounded-2xl text-[#968781] hover:text-[#C67472]"
             >
               <Camera className="w-5 h-5" />
               <span className="text-[10px] font-extrabold mt-0.5">识图</span>
@@ -271,7 +275,9 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setActiveTab('settings')}
               className={`press-bouncy flex flex-col items-center py-1.5 rounded-2xl ${
-                activeTab === 'settings' ? 'text-[#E57D5D]' : 'text-[#A08C7D]'
+                activeTab === 'settings'
+                  ? 'bg-[#EDF3E4] text-[#7D9464]'
+                  : 'text-[#968781]'
               }`}
             >
               <Settings className="w-5 h-5" />

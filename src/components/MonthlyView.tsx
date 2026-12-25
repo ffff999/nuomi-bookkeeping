@@ -77,7 +77,7 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
         </button>
 
         <div className="text-center px-2">
-          <div className="text-[15px] font-black text-[#47362B]">
+          <div className="text-[15px] font-black text-[#544743]">
             {summary.period.title} {summary.period.isCustomCycle ? '账期' : '账单总计'}
           </div>
           {summary.period.isCustomCycle && (
@@ -105,14 +105,14 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
             <div className="text-[12px] font-bold text-[#9A8577]">
               {summary.period.isCustomCycle ? '本期净支出' : '本月净支出'} · 共 {summary.count} 笔
             </div>
-            <div className="mt-1.5 flex items-baseline gap-1 text-[#47362B] tabular-nums">
+            <div className="mt-1.5 flex items-baseline gap-1 text-[#544743] tabular-nums">
               <span className="text-[18px] font-extrabold text-[#B08A72]">¥</span>
               <span className="text-[34px] leading-none font-black tracking-tight">
                 {formatCentsWithComma(summary.netCents)}
               </span>
             </div>
             {summary.refundCents > 0 && (
-              <div className="mt-2 inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E2F5EC] text-[#3F8E6F]">
+              <div className="mt-2 inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#ECF3E3] text-[#6D8C60]">
                 累计退款冲减 ¥{formatCents(summary.refundCents, { trimZero: true })}
               </div>
             )}
@@ -134,7 +134,7 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
             </span>
             <span
               className={`text-[15px] font-black tabular-nums ${
-                monthOver ? 'text-[#E26D6D]' : 'text-[#47362B]'
+                monthOver ? 'text-[#CF7474]' : 'text-[#544743]'
               }`}
             >
               {monthOver ? '-' : ''}¥
@@ -150,10 +150,10 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
               style={{
                 width: `${Math.min(100, summary.monthlyUsedPercent)}%`,
                 background: monthOver
-                  ? '#E26D6D'
+                  ? '#CF7474'
                   : summary.monthlyUsedPercent >= 80
-                    ? '#F2A950'
-                    : '#EF9C7C',
+                    ? '#E2C37C'
+                    : '#E8A5A4',
               }}
             />
           </div>
@@ -163,13 +163,13 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
         <div className="grid grid-cols-2 gap-2.5 mt-3">
           <div className="rounded-2xl bg-[#FAF3E8] px-3.5 py-2.5">
             <div className="text-[11px] font-bold text-[#9A8577]">记账天数</div>
-            <div className="mt-0.5 text-[18px] font-black text-[#47362B] tabular-nums">
+            <div className="mt-0.5 text-[18px] font-black text-[#544743] tabular-nums">
               {summary.activeDays} <span className="text-[12px] font-bold text-[#9A8577]">天</span>
             </div>
           </div>
           <div className="rounded-2xl bg-[#FAF3E8] px-3.5 py-2.5">
             <div className="text-[11px] font-bold text-[#9A8577]">消费日均</div>
-            <div className="mt-0.5 text-[18px] font-black text-[#47362B] tabular-nums">
+            <div className="mt-0.5 text-[18px] font-black text-[#544743] tabular-nums">
               ¥{formatCents(summary.avgPerActiveDayCents, { trimZero: true })}
             </div>
           </div>
@@ -182,19 +182,19 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
           className="press-bouncy mt-3 w-full py-2.5 px-3.5 rounded-2xl bg-[#FAF3E8]/90 hover:bg-[#F6EBDC] border border-dashed border-[#E6D2BC] flex items-center justify-between text-[12px] font-bold text-[#8A6954]"
         >
           <span className="flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[#EF8A6B]" />
+            <Layers className="w-3.5 h-3.5 text-[#E59B9A]" />
             <span>补扣历史区间花费（均摊到前几天）</span>
           </span>
-          <span className="text-[#D96D4B] font-extrabold">去扣减 →</span>
+          <span className="text-[#C27472] font-extrabold">去扣减 →</span>
         </button>
       </div>
 
       {/* Daily Spend Bar Chart */}
       <div className="card-cream rounded-[24px] p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-[13px] font-extrabold text-[#47362B] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#EF8A6B]" />
-            <span>每日支出走势</span>
+          <h3 className="text-[13px] font-extrabold text-[#544743] flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#DFA09F]" />
+            <span className="crayon-highlight">每日支出走势</span>
           </h3>
           <span className="text-[11px] font-semibold text-[#A59284]">点柱子直达当天明细</span>
         </div>
@@ -209,7 +209,7 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
                   bottom: `${Math.round((dailyBudgetCents / dailyBars.maxCents) * 88)}px`,
                 }}
               >
-                <span className="absolute -top-4 right-0 text-[9px] font-bold text-[#C58A67] bg-[#FBF7F0] px-1 rounded">
+                <span className="absolute -top-4 right-0 text-[9px] font-bold text-[#C58A67] bg-[#FFFBF6] px-1 rounded">
                   日预算 ¥{formatCents(dailyBudgetCents, { trimZero: true })}
                 </span>
               </div>
@@ -235,8 +235,8 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
                         bar.cents === 0
                           ? '#EFE5D8'
                           : overDaily
-                            ? '#E26D6D'
-                            : '#EF9C7C',
+                            ? '#CF7474'
+                            : '#E8A5A4',
                     }}
                   />
                 </button>
@@ -267,7 +267,7 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
       {/* Monthly Category Ranking */}
       <div className="card-cream rounded-[24px] p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-[13px] font-extrabold text-[#47362B]">
+          <h3 className="text-[13px] font-extrabold text-[#544743]">
             {summary.period.isCustomCycle ? '本期大类支出排行' : '本月大类支出排行'}
           </h3>
           <span className="text-[11px] font-semibold text-[#A59284]">按净支出排序</span>
@@ -293,13 +293,13 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between text-[13px]">
-                    <div className="font-extrabold text-[#47362B] flex items-center gap-1.5">
+                    <div className="font-extrabold text-[#544743] flex items-center gap-1.5">
                       <span>{stat.category.name}</span>
                       <span className="text-[11px] font-semibold text-[#A59284]">
                         {stat.count} 笔 · {Math.round(stat.percent)}%
                       </span>
                     </div>
-                    <span className="font-black text-[#47362B] tabular-nums">
+                    <span className="font-black text-[#544743] tabular-nums">
                       ¥{formatCents(stat.netCents)}
                     </span>
                   </div>
