@@ -13,36 +13,28 @@ export interface ProviderPresetInfo {
 
 export const AI_PROVIDER_PRESETS: ProviderPresetInfo[] = [
   {
-    preset: 'zhipu',
-    label: '智谱 BigModel',
-    badge: '推荐 · 免费模型',
-    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    defaultModel: 'glm-4v-flash',
-    hint: 'open.bigmodel.cn 注册即领免费额度，glm-4v-flash 识图快且支持浏览器直连',
+    preset: 'dashscope',
+    label: '通义千问 DashScope',
+    badge: '首选 · 中文账单最准',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    defaultModel: 'qwen-vl-max',
+    hint: 'bailian.console.aliyun.com 支付宝扫码开通（新人送免费额度），qwen-vl-max 识别最准，也可改 qwen-vl-plus 更省钱，国内手机直连极快',
   },
   {
     preset: 'siliconflow',
     label: '硅基流动 SiliconFlow',
-    badge: '中文账单精准',
+    badge: '千问72B · 极速直连',
     baseUrl: 'https://api.siliconflow.cn/v1',
     defaultModel: 'Qwen/Qwen2.5-VL-72B-Instruct',
-    hint: 'siliconflow.cn 领取新客额度，Qwen2.5-VL 对微信/银行中文账单识别极准',
-  },
-  {
-    preset: 'dashscope',
-    label: '通义千问 DashScope',
-    badge: '阿里百炼',
-    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    defaultModel: 'qwen-vl-plus',
-    hint: '阿里云百炼 OpenAI 兼容接口，支持 qwen-vl-plus / qwen-vl-max',
+    hint: 'siliconflow.cn 手机号注册即送体验额度，千问 72B 视觉模型对微信/银行中文账单识别极准，国内免梯子直连',
   },
   {
     preset: 'gemini',
     label: 'Google Gemini',
-    badge: '高速多模态',
+    badge: '多模态高速',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     defaultModel: 'gemini-2.0-flash',
-    hint: 'AI Studio API Key，通过 OpenAI 兼容端点直连',
+    hint: 'Google AI Studio API Key，支持直连（国内网络需配合代理使用）',
   },
   {
     preset: 'custom',
@@ -50,7 +42,7 @@ export const AI_PROVIDER_PRESETS: ProviderPresetInfo[] = [
     badge: '灵活自配',
     baseUrl: '',
     defaultModel: '',
-    hint: '填写任意兼容 /chat/completions 多模态图像的 Base URL 与模型名',
+    hint: '填写任意支持浏览器跨域的 OpenAI 兼容 /chat/completions 多模态接口',
   },
 ];
 
@@ -173,7 +165,7 @@ ${categoryCatalog}
     });
   } catch {
     throw new Error(
-      '网络请求被拦截或连接失败（可能是跨域 CORS 限制或网络波动）。推荐切换使用「智谱 BigModel」或「硅基流动」预设。',
+      '网络请求被拦截或连接失败（可能是跨域 CORS 限制或网络波动）。推荐切换使用「通义千问 DashScope」或「硅基流动」预设。',
     );
   }
 

@@ -42,10 +42,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
     billingStartDay: 1,
   },
   aiVision: {
-    preset: 'zhipu',
-    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    preset: 'dashscope',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     apiKey: '',
-    model: 'glm-4v-flash',
+    model: 'qwen-vl-max',
   },
 };
 
