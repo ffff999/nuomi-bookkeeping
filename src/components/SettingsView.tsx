@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   Pencil,
   Plus,
+  RefreshCw,
   Sparkles,
   Trash2,
   Upload,
@@ -28,6 +29,7 @@ import type {
 import { AI_PROVIDER_PRESETS } from '../utils/aiVision';
 import { getBillingPeriodForDate, getTodayStr, normalizeBillingStartDay } from '../utils/date';
 import { formatCents, yuanToCents } from '../utils/money';
+import { checkAndApplyAppUpdate } from '../utils/pwaUpdate';
 import {
   buildBackupJson,
   buildTransactionsCsv,
@@ -35,6 +37,7 @@ import {
   generateId,
   getEnvironmentDiagnostics,
   parseBackupJson,
+  writeLocalSnapshotSync,
 } from '../utils/storage';
 import {
   CARD_THEMES,
@@ -109,6 +112,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newCatName, setNewCatName] = useState('');
   const [newCatIcon, setNewCatIcon] = useState<CategoryIconKey>('beauty');
   const [newCatSwatchIdx, setNewCatSwatchIdx] = useState(0);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   useEffect(() => {
     setBankName(settings.card.bankName);
@@ -258,6 +262,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       onToast(err instanceof Error ? err.message : '导入失败');
     } finally {
       if (restoreInputRef.current) restoreInputRef.current.value = '';
+    }
+  };
+
+  const handleCheckUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    // Always flush current data synchronously before any update check
+    writeLocalSnapshotSync({ transactions, categories, settings });
+    try {
+      const status = await checkAndApplyAppUpdate();
+      if (status === 'updating') {
+        onToast('发现新版本，正在为你更新...');
+      } else if (status === 'up-to-date') {
+        onToast('当前已经是最新版本啦 ✨');
+      } else if (status === 'offline') {
+        onToast('当前处于离线状态，联网后再点更新哦');
+      } else {
+        onToast('检查更新失败，请稍后再试');
+      }
+    } finally {
+      setCheckingUpdate(false);
     }
   };
 
@@ -795,8 +820,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </ol>
       </div>
 
-      <div className="text-center text-[11px] font-semibold text-[#B6A8A1] pt-1">
-        糯米小账 · 彩铅小羊版 v3.3
+      {/* Version & One-Tap In-App Update Bar */}
+      <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#FFFDF9]/80 border border-[#E5D5C8]">
+        <span className="text-[11px] font-bold text-[#9A8577]">
+          糯米小账 · 彩铅小羊版 v3.4
+        </span>
+        <button
+          type="button"
+          disabled={checkingUpdate}
+          onClick={handleCheckUpdate}
+          className="press-bouncy inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FDF0EE] border border-[#EBCAC6] text-[#C27472] text-[11px] font-extrabold disabled:opacity-60"
+        >
+          <RefreshCw className={`w-3 h-3 ${checkingUpdate ? 'animate-spin' : ''}`} />
+          <span>{checkingUpdate ? '检查中...' : '检查更新'}</span>
+        </button>
       </div>
     </div>
   );
