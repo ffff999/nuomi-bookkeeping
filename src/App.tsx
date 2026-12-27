@@ -269,7 +269,7 @@ export const App: React.FC = () => {
         aria-label="底部导航"
         className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none"
       >
-        <div className="max-w-[440px] mx-auto px-4 pb-3 safe-bottom">
+        <div className="dock-shell max-w-[440px] mx-auto px-4 pb-3 safe-bottom">
           <div className="sketch-dock pointer-events-auto relative rounded-[26px] px-2 py-1.5 grid grid-cols-5 items-center">
             <button
               type="button"
@@ -298,14 +298,14 @@ export const App: React.FC = () => {
             </button>
 
             {/* Center Cute Crayon Coral-Pink Rounded-Square '+' Button (matching reference!) */}
-            <div className="flex justify-center -mt-6">
+            <div className="dock-plus-wrap flex justify-center -mt-6">
               <button
                 type="button"
                 onClick={() => {
                   setEditingTx(null);
                   setAddSheetOpen(true);
                 }}
-                className="sketch-btn-primary press-bouncy w-14 h-14 rounded-[20px] text-white flex items-center justify-center"
+                className="dock-plus-btn sketch-btn-primary press-bouncy w-14 h-14 rounded-[20px] text-white flex items-center justify-center"
                 aria-label="记一笔"
               >
                 <Plus className="w-7 h-7 stroke-[2.8]" />

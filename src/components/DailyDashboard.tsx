@@ -160,7 +160,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
         <button
           type="button"
           onClick={onOpenScreenshotImport}
-          className="sketch-pill press-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[#584742] text-[12px] font-extrabold shrink-0"
+          className="sketch-pill press-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl text-[#584742] text-[12px] font-extrabold shrink-0 whitespace-nowrap"
         >
           <Camera className="w-3.5 h-3.5 text-[#D88B8A]" />
           <span>识图入账</span>

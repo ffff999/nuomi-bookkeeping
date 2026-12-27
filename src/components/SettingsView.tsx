@@ -324,29 +324,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Fixed Cream-Peach Card Preview (Always visible as compact summary) */}
         <div
-          className="rounded-2xl p-4 border shadow-xs flex items-center justify-between"
+          className="rounded-2xl p-3.5 border shadow-xs flex items-center justify-between gap-2.5"
           style={{
             background: previewTheme.gradient,
             borderColor: previewTheme.border,
             color: previewTheme.textColor,
           }}
         >
-          <div>
-            <div className="text-[14px] font-black">
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-black truncate">
               {(cardBudgetExpanded ? bankName : settings.card.bankName) || '我的银行卡'}
               {(cardBudgetExpanded ? cardAlias : settings.card.cardAlias)
                 ? ` · ${cardBudgetExpanded ? cardAlias : settings.card.cardAlias}`
                 : ''}
             </div>
             <div
-              className="mt-1 text-[12px] font-bold tracking-widest tabular-nums"
+              className="mt-1 text-[12px] font-bold tracking-wider tabular-nums whitespace-nowrap"
               style={{ color: previewTheme.subTextColor }}
             >
-              •••• •••• •••• {(cardBudgetExpanded ? lastFour : settings.card.lastFour) || '0000'}
+              •••• •••• {(cardBudgetExpanded ? lastFour : settings.card.lastFour) || '0000'}
             </div>
           </div>
           <span
-            className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold"
+            className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0"
             style={{ background: previewTheme.chipBg }}
           >
             单卡专属
@@ -802,20 +802,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         />
       </div>
 
-      {/* 5. iPhone Home Screen + Nightly Reminder Tip */}
+      {/* 5. Home Screen + Nightly Reminder Tip */}
       <div className="card-cream rounded-[26px] p-4 space-y-2">
         <div className="flex items-center gap-2 text-[13px] font-extrabold text-[#544743]">
           <BellRing className="w-4 h-4 text-[#E59B9A]" />
-          <span>iPhone 使用 & 每晚日结小贴士</span>
+          <span>手机使用 & 每晚日结小贴士</span>
         </div>
         <ol className="text-[12px] text-[#7D6656] space-y-1.5 pl-4 list-decimal leading-relaxed font-medium">
           <li>
-            在 iPhone Safari 打开本页 → 点底部「分享」图标 → 选择「添加到主屏幕」，即可像独立 App
-            一样全屏秒开、数据持久保存在本机。
+            iPhone 用 Safari 点「分享 → 添加到主屏幕」即可全屏独立使用；鸿蒙/安卓用系统浏览器或
+            Chrome 点「添加到桌面」，数据同样保存在本机双引擎存储中。
           </li>
           <li>
-            想每晚固定时间总结？打开 iPhone 自带「提醒事项」新建每天 21:30 重复提醒，把本应用网址贴入
-            URL，点一下提醒直接进账本截图入账！
+            想每晚固定时间总结？在手机自带「提醒事项/日历」建一个每天 21:30 重复提醒，贴入本应用网址，点一下即可进账本截图入账！
           </li>
         </ol>
       </div>
@@ -823,7 +822,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Version & One-Tap In-App Update Bar */}
       <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#FFFDF9]/80 border border-[#E5D5C8]">
         <span className="text-[11px] font-bold text-[#9A8577]">
-          糯米小账 · 彩铅小羊版 v3.5
+          糯米小账 · 彩铅小羊版 v3.6
         </span>
         <button
           type="button"

@@ -209,3 +209,75 @@ select {
 .press-bouncy:active {
   transform: translateY(1.5px) scale(0.96);
 }
+
+/* ==========================================================================
+   HARMONYOS NEXT / HUAWEI BROWSER REFINED ADAPTATION
+   - Keeps iPhone appearance 100% untouched
+   - Compensates for narrower ~360px logical width & heavier HarmonyOS Sans weight
+   - Eliminates double-stacked floating dock crowding above browser toolbar
+   ========================================================================== */
+html.platform-harmony {
+  font-size: 14.8px;
+}
+
+html.platform-harmony body {
+  font-family:
+    'HarmonyOS Sans SC',
+    'HarmonyOS Sans',
+    'PingFang SC',
+    'Noto Sans SC',
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Soften overly thick HarmonyOS Sans bold/black weights for an airy storybook feel */
+html.platform-harmony .font-black {
+  font-weight: 700;
+}
+html.platform-harmony .font-extrabold {
+  font-weight: 600;
+}
+html.platform-harmony .font-bold {
+  font-weight: 500;
+}
+
+html.platform-harmony .card-cream {
+  box-shadow:
+    inset 0 0 0 2px #fffefb,
+    inset 0 0 0 3px rgba(232, 214, 202, 0.45),
+    0 2px 0 rgba(226, 206, 194, 0.62),
+    0 6px 14px -10px rgba(130, 102, 88, 0.12);
+}
+
+/* When opened inside Huawei Browser (with top/bottom browser chrome), make dock flush & sleek */
+html.platform-harmony.browser-tab-mode .safe-top {
+  padding-top: 8px;
+}
+
+html.platform-harmony.browser-tab-mode .dock-shell {
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+
+html.platform-harmony.browser-tab-mode .sketch-dock {
+  border-radius: 20px 20px 0 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  padding-top: 4px;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+  background: rgba(255, 253, 249, 0.98);
+  box-shadow: 0 -4px 16px -6px rgba(124, 96, 84, 0.14);
+}
+
+html.platform-harmony.browser-tab-mode .dock-plus-wrap {
+  margin-top: -16px;
+}
+
+html.platform-harmony.browser-tab-mode .dock-plus-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 17px;
+}
+
