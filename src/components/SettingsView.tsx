@@ -741,23 +741,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* 4. Local Backup & Export */}
       <div className="card-cream rounded-[26px] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[14px] font-extrabold text-[#544743]">
-            本地数据备份与导出（共 {transactions.length} 笔）
+          <h2 className="text-[14px] font-extrabold text-[#544743] truncate">
+            本地数据备份（{transactions.length} 笔）
           </h2>
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+            className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
               envDiag.localStorageWritable && !envDiag.isInAppWebView
                 ? 'bg-[#ECF3E3] text-[#6D8C60]'
                 : 'bg-[#FDEAEA] text-[#C95252]'
             }`}
           >
             {envDiag.isInAppWebView
-              ? '内置浏览器(易清缓存)'
+              ? '内置浏览器'
               : envDiag.isStandalonePwa
-                ? '主屏幕双引擎存储'
+                ? '主屏幕双引擎'
                 : envDiag.localStorageWritable
-                  ? 'Safari 双引擎存储'
-                  : '无痕/只读受限'}
+                  ? '双引擎本地存储'
+                  : '无痕受限'}
           </span>
         </div>
         {(envDiag.isInAppWebView || !envDiag.localStorageWritable) && (
@@ -822,7 +822,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Version & One-Tap In-App Update Bar */}
       <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#FFFDF9]/80 border border-[#E5D5C8]">
         <span className="text-[11px] font-bold text-[#9A8577]">
-          糯米小账 · 彩铅小羊版 v3.6
+          糯米小账 · 彩铅小羊版 v3.7
         </span>
         <button
           type="button"

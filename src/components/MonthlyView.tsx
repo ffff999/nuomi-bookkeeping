@@ -197,17 +197,17 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
           </div>
         </div>
 
-        {/* Historical Period Spread Deduction Entry (placed cleanly inside Monthly View) */}
+        {/* Historical Period Spread Deduction Entry (single-line safe on narrow screens) */}
         <button
           type="button"
           onClick={onOpenPeriodSpread}
-          className="press-bouncy mt-3 w-full py-2.5 px-3.5 rounded-2xl bg-[#FAF3E8]/90 hover:bg-[#F6EBDC] border border-dashed border-[#E6D2BC] flex items-center justify-between text-[12px] font-bold text-[#8A6954]"
+          className="press-bouncy mt-3 w-full py-2.5 px-3 rounded-2xl bg-[#FAF3E8]/90 hover:bg-[#F6EBDC] border border-dashed border-[#E6D2BC] flex items-center justify-between gap-2 text-[12px] font-bold text-[#8A6954]"
         >
-          <span className="flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[#E59B9A]" />
-            <span>补扣历史区间花费（均摊到前几天）</span>
+          <span className="flex items-center gap-1.5 min-w-0">
+            <Layers className="w-3.5 h-3.5 text-[#E59B9A] shrink-0" />
+            <span className="truncate whitespace-nowrap">历史区间均摊补扣</span>
           </span>
-          <span className="text-[#C27472] font-extrabold">去扣减 →</span>
+          <span className="text-[#C27472] font-extrabold whitespace-nowrap shrink-0">去扣减 →</span>
         </button>
       </div>
 
