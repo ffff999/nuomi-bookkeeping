@@ -36,6 +36,21 @@ interface DailyDashboardProps {
   onOpenScreenshotImport: () => void;
 }
 
+function formatCalendarCellAmount(cents: number): string {
+  const absYuan = Math.abs(cents) / 100;
+  let numStr: string;
+  if (absYuan >= 10000) {
+    numStr = `${(absYuan / 10000).toFixed(1).replace(/\.0$/, '')}w`;
+  } else if (absYuan >= 1000) {
+    numStr = String(Math.round(absYuan));
+  } else if (absYuan >= 100) {
+    numStr = absYuan.toFixed(1).replace(/\.0$/, '');
+  } else {
+    numStr = absYuan.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+  }
+  return cents < 0 ? `+${numStr}` : numStr;
+}
+
 export const DailyDashboard: React.FC<DailyDashboardProps> = ({
   selectedDate,
   onChangeDate,
@@ -239,6 +254,7 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
               const isSelected = cell === selectedDate;
               const isFuture = cell > todayStr;
               const spend = monthSpendDays.get(cell);
+              const hasSpend = spend !== undefined && spend !== 0;
               const dayNum = Number(cell.slice(-2));
               return (
                 <button
@@ -249,21 +265,29 @@ export const DailyDashboard: React.FC<DailyDashboardProps> = ({
                     onChangeDate(cell);
                     setCalendarOpen(false);
                   }}
-                  className={`press-bouncy relative flex flex-col items-center justify-center h-10 rounded-xl text-[13px] font-bold transition-colors ${
+                  className={`press-bouncy relative flex flex-col items-center justify-center h-12 rounded-xl transition-colors px-0.5 ${
                     isSelected
                       ? 'bg-[#E59B9A] text-white shadow-sm'
                       : cell === todayStr
                         ? 'bg-[#FFF0E8] text-[#C27472]'
-                        : 'text-[#544743] hover:bg-[#FAF2E7]'
+                        : hasSpend
+                          ? 'bg-[#FAF5EE] text-[#544743] hover:bg-[#F5ECE2]'
+                          : 'text-[#544743] hover:bg-[#FAF2E7]'
                   } disabled:opacity-30`}
                 >
-                  <span>{dayNum}</span>
-                  {spend !== undefined && spend !== 0 && (
+                  <span className="text-[13px] font-bold leading-none">{dayNum}</span>
+                  {hasSpend && (
                     <span
-                      className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
-                        isSelected ? 'bg-white/90' : spend > 0 ? 'bg-[#E59B9A]' : 'bg-[#84A376]'
+                      className={`mt-1 text-[9px] font-extrabold leading-none tabular-nums truncate max-w-full ${
+                        isSelected
+                          ? 'text-white/95'
+                          : spend > 0
+                            ? 'text-[#C27472]'
+                            : 'text-[#6D8C60]'
                       }`}
-                    />
+                    >
+                      {formatCalendarCellAmount(spend)}
+                    </span>
                   )}
                 </button>
               );

@@ -823,7 +823,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Version & One-Tap In-App Update Bar */}
       <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#FFFDF9]/80 border border-[#E5D5C8]">
         <span className="text-[11px] font-bold text-[#9A8577]">
-          糯米小账 · 彩铅小羊版 v3.4
+          糯米小账 · 彩铅小羊版 v3.5
         </span>
         <button
           type="button"

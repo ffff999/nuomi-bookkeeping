@@ -72,13 +72,15 @@ function aggregateByCategory(
   categories: Category[],
 ): CategoryStat[] {
   const catMap = new Map(categories.map((c) => [c.id, c]));
-  const fallbackCat: Category = categories[categories.length - 1] ?? {
-    id: 'other',
-    name: '其他',
+  // Never misattribute orphaned/deleted categoryIds to the user's last custom category (e.g. a pet category)
+  const existingOther = catMap.get('other');
+  const fallbackCat: Category = existingOther ?? {
+    id: '__uncategorized__',
+    name: '未分类',
     icon: 'other',
-    color: '#9C7B8B',
-    bgColor: '#F6EBF0',
-    order: 99,
+    color: '#8E827B',
+    bgColor: '#F1ECE8',
+    order: 999,
   };
 
   const bucket = new Map<

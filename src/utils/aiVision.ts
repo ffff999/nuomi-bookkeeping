@@ -1,5 +1,5 @@
 import type { AiProviderPreset, AiVisionConfig, Category, ParsedBillDraft } from '../types';
-import { getCurrentTimeStr } from './date';
+import { getCurrentTimeStr, getTodayStr } from './date';
 import { generateId } from './storage';
 
 export interface ProviderPresetInfo {
@@ -108,8 +108,9 @@ export async function recognizeBillsFromScreenshots(params: {
   categories: Category[];
   fallbackDate: string;
   config: AiVisionConfig;
+  extraInstruction?: string;
 }): Promise<ParsedBillDraft[]> {
-  const { imageDataUrls, categories, fallbackDate, config } = params;
+  const { imageDataUrls, categories, fallbackDate, config, extraInstruction } = params;
 
   if (!config.apiKey.trim()) {
     throw new Error('请先填入 AI 视觉模型的 API Key');
@@ -122,8 +123,19 @@ export async function recognizeBillsFromScreenshots(params: {
     .map((c) => `- id: "${c.id}", 名称: "${c.name}"`)
     .join('\n');
 
+  const todayStr = getTodayStr();
+  const trimmedInstruction = extraInstruction?.trim() || '';
+  const extraRuleBlock = trimmedInstruction
+    ? `\n\n【用户特别筛选与记账要求（最高优先级，必须严格遵守）】：\n${trimmedInstruction}\n（日期参考：今天是 ${todayStr}，当前账本查看日期是 ${fallbackDate}。若用户指定了日期范围如“只记今天”或“只记昨天”，请严格只保留符合日期的记录，完全剔除其他日期的流水，避免重复记账。）`
+    : '';
+
+  const fallbackCatId =
+    categories.find((c) => c.id === 'other')?.id ??
+    categories[categories.length - 1]?.id ??
+    'other';
+
   const prompt = `你是一个极度精准的中文银行卡/微信/支付宝账单截图识别助手。
-请仔细阅读用户上传的 ${imageDataUrls.length} 张账单截图，提取其中所有的消费支出或退款记录（忽略广告、余额汇总行、标题栏）。
+请仔细阅读用户上传的 ${imageDataUrls.length} 张账单截图，提取其中符合要求的消费支出或退款记录（忽略广告、余额汇总行、标题栏）。${extraRuleBlock}
 
 用户的支出大类列表如下（必须严格从下面选择最匹配的 id）：
 ${categoryCatalog}
@@ -133,11 +145,11 @@ ${categoryCatalog}
 2. 数组中每条记录包含字段：
    - "type": "expense"（支出）或 "refund"（退款/退货/转入冲减）
    - "amount": 正数数字（元，保留最多两位小数，例如 28.5）
-   - "categoryId": 上述大类列表中的某个 id（拿不准时填 "${categories[categories.length - 1]?.id ?? 'other'}"）
+   - "categoryId": 上述大类列表中的某个 id（拿不准时填 "${fallbackCatId}"）
    - "note": 简洁清晰的商户名或消费明细（例如 "瑞幸咖啡"、"美团外卖"、"地铁出行"，不超过18字）
    - "date": "YYYY-MM-DD"（如果截图只显示月-日，年份默认取 ${fallbackDate.slice(0, 4)}；若截图无日期则填 "${fallbackDate}"）
    - "time": "HH:mm"（24小时制，截图无具体时间则填 "${getCurrentTimeStr()}"）
-3. 如果截图中没有任何消费/退款记录，返回 []。`;
+3. 如果截图中没有符合要求的消费/退款记录，返回 []。`;
 
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const userContent = [
@@ -192,7 +204,6 @@ ${categoryCatalog}
 
   const items = extractJsonArray(text);
   const validCatIds = new Set(categories.map((c) => c.id));
-  const fallbackCatId = categories[categories.length - 1]?.id ?? 'other';
 
   const drafts: ParsedBillDraft[] = [];
   for (const item of items) {

@@ -18,6 +18,7 @@ import {
   getDemoBillDrafts,
   recognizeBillsFromScreenshots,
 } from '../utils/aiVision';
+import { getTodayStr, shiftDateStr } from '../utils/date';
 import { formatCents, yuanToCents } from '../utils/money';
 import { generateId } from '../utils/storage';
 import { CategoryGlyph } from './CuteIcons';
@@ -49,10 +50,25 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [localConfig, setLocalConfig] = useState<AiVisionConfig>(aiConfig);
+  const [extraInstruction, setExtraInstruction] = useState('');
+
+  const hasSavedKey = Boolean(aiConfig.apiKey.trim());
+  const todayStr = getTodayStr();
+  const yesterdayStr = shiftDateStr(todayStr, -1);
+
+  const quickInstructions = useMemo(
+    () => [
+      { label: `只记今天 (${todayStr.slice(5)})`, text: `只识别并记录今天(${todayStr})的消费，忽略其他日期，防止重复记账` },
+      { label: `只记昨天 (${yesterdayStr.slice(5)})`, text: `只识别并记录昨天(${yesterdayStr})的消费，忽略其他日期` },
+      { label: '忽略退款/转账', text: '忽略退款和内部转账记录，只保留日常消费支出' },
+    ],
+    [todayStr, yesterdayStr],
+  );
 
   useEffect(() => {
     if (open) {
       setLocalConfig(aiConfig);
+      setExtraInstruction('');
     }
   }, [open, aiConfig]);
 
@@ -140,6 +156,7 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
         categories,
         fallbackDate: targetDate,
         config: localConfig,
+        extraInstruction,
       });
       if (parsed.length === 0) {
         setError('截图中未识别到支出或退款记录，请换一张包含金额明细的账单截图重试。');
@@ -283,112 +300,157 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                 </div>
               )}
 
-              {/* AI Key Quick Config Accordion */}
-              <div className="rounded-2xl bg-white border border-[#EFE3D2] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setConfigOpen((v) => !v)}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-left"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Sparkles className="w-4 h-4 text-[#E59B9A] shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[12px] font-extrabold text-[#544743] truncate">
-                        AI 视觉接口：{activePresetInfo.label}
-                      </div>
-                      <div className="text-[11px] font-semibold text-[#9A8577] truncate">
-                        {localConfig.apiKey.trim()
-                          ? `已配置 Key · ${localConfig.model}`
-                          : '尚未填 API Key（点此 10 秒配置免费视觉模型）'}
-                      </div>
-                    </div>
-                  </div>
-                  {configOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#9A8577]" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-[#9A8577]" />
+              {/* Optional User Instruction Input (e.g. "只记今天" to avoid duplicates) */}
+              <div className="rounded-2xl bg-white border border-[#EFE3D2] p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[12px] font-extrabold text-[#544743]">
+                    补充筛选要求（选填）
+                  </label>
+                  {extraInstruction.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setExtraInstruction('')}
+                      className="text-[11px] font-bold text-[#A59284]"
+                    >
+                      清空
+                    </button>
                   )}
-                </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={extraInstruction}
+                  onChange={(e) => setExtraInstruction(e.target.value)}
+                  placeholder="例如：图里有前几天的账单，只记今天的，防止重复记账"
+                  maxLength={120}
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF3E8] text-[12px] font-semibold text-[#544743] placeholder:text-[#B8A79A] resize-none focus:outline-none focus:ring-2 focus:ring-[#E59B9A]/40"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {quickInstructions.map((chip) => {
+                    const active = extraInstruction === chip.text;
+                    return (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => setExtraInstruction(active ? '' : chip.text)}
+                        className={`press-bouncy px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                          active
+                            ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
+                            : 'bg-[#FAF4EB] border-[#EAE0D2] text-[#7D6656]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                {configOpen && (
-                  <div className="px-3.5 pb-3.5 pt-2 border-t border-[#F4EAE0] space-y-2.5 bg-[#FDFBF7]">
-                    <div className="flex flex-wrap gap-1.5">
-                      {AI_PROVIDER_PRESETS.map((p) => (
-                        <button
-                          key={p.preset}
-                          type="button"
-                          onClick={() => handlePresetChange(p.preset)}
-                          className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
-                            localConfig.preset === p.preset
-                              ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
-                              : 'bg-white border-[#EFE3D2] text-[#7D6656]'
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
+              {/* AI Key Quick Config Accordion: ONLY shown when user has NOT configured API Key yet */}
+              {!hasSavedKey && (
+                <div className="rounded-2xl bg-white border border-[#EFE3D2] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setConfigOpen((v) => !v)}
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-left"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Sparkles className="w-4 h-4 text-[#E59B9A] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[12px] font-extrabold text-[#544743] truncate">
+                          AI 视觉接口：{activePresetInfo.label}
+                        </div>
+                        <div className="text-[11px] font-semibold text-[#9A8577] truncate">
+                          尚未填 API Key（点此配置视觉模型，配好后此处自动隐藏）
+                        </div>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-[#9A8577] leading-relaxed">
-                      {activePresetInfo.hint}
-                    </p>
-                    <input
-                      type="password"
-                      value={localConfig.apiKey}
-                      onChange={(e) =>
-                        setLocalConfig((prev) => ({ ...prev, apiKey: e.target.value }))
-                      }
-                      placeholder="粘贴你的 API Key（仅保存在手机本地）"
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={localConfig.model}
-                        onChange={(e) =>
-                          setLocalConfig((prev) => ({ ...prev, model: e.target.value }))
-                        }
-                        placeholder="模型名，如 qwen3-vl-plus"
-                        className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
-                      />
-                      <input
-                        type="text"
-                        value={localConfig.baseUrl}
-                        onChange={(e) =>
-                          setLocalConfig((prev) => ({ ...prev, baseUrl: e.target.value }))
-                        }
-                        placeholder="Base URL"
-                        className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
-                      />
-                    </div>
-                    {activePresetInfo.suggestedModels && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-[#A59284]">快选模型:</span>
-                        {activePresetInfo.suggestedModels.map((m) => (
+                    {configOpen ? (
+                      <ChevronUp className="w-4 h-4 text-[#9A8577]" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-[#9A8577]" />
+                    )}
+                  </button>
+
+                  {configOpen && (
+                    <div className="px-3.5 pb-3.5 pt-2 border-t border-[#F4EAE0] space-y-2.5 bg-[#FDFBF7]">
+                      <div className="flex flex-wrap gap-1.5">
+                        {AI_PROVIDER_PRESETS.map((p) => (
                           <button
-                            key={m}
+                            key={p.preset}
                             type="button"
-                            onClick={() => setLocalConfig((prev) => ({ ...prev, model: m }))}
-                            className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
-                              localConfig.model === m
+                            onClick={() => handlePresetChange(p.preset)}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                              localConfig.preset === p.preset
                                 ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
-                                : 'bg-white border-[#EFE3D2] text-[#8F7B6D]'
+                                : 'bg-white border-[#EFE3D2] text-[#7D6656]'
                             }`}
                           >
-                            {m}
+                            {p.label}
                           </button>
                         ))}
                       </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleSaveConfig}
-                      className="press-bouncy w-full py-2 rounded-xl bg-[#544743] text-white text-[12px] font-bold"
-                    >
-                      保存接口配置到本地
-                    </button>
-                  </div>
-                )}
-              </div>
+                      <p className="text-[11px] text-[#9A8577] leading-relaxed">
+                        {activePresetInfo.hint}
+                      </p>
+                      <input
+                        type="password"
+                        value={localConfig.apiKey}
+                        onChange={(e) =>
+                          setLocalConfig((prev) => ({ ...prev, apiKey: e.target.value }))
+                        }
+                        placeholder="粘贴你的 API Key（仅保存在手机本地）"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={localConfig.model}
+                          onChange={(e) =>
+                            setLocalConfig((prev) => ({ ...prev, model: e.target.value }))
+                          }
+                          placeholder="模型名，如 qwen3-vl-plus"
+                          className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
+                        />
+                        <input
+                          type="text"
+                          value={localConfig.baseUrl}
+                          onChange={(e) =>
+                            setLocalConfig((prev) => ({ ...prev, baseUrl: e.target.value }))
+                          }
+                          placeholder="Base URL"
+                          className="px-3 py-2 rounded-xl bg-white border border-[#E8DAC8] text-[12px] font-semibold text-[#544743] focus:outline-none focus:border-[#E59B9A]"
+                        />
+                      </div>
+                      {activePresetInfo.suggestedModels && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold text-[#A59284]">快选模型:</span>
+                          {activePresetInfo.suggestedModels.map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setLocalConfig((prev) => ({ ...prev, model: m }))}
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                                localConfig.model === m
+                                  ? 'bg-[#FCE6E5] border-[#E59B9A] text-[#C27472]'
+                                  : 'bg-white border-[#EFE3D2] text-[#8F7B6D]'
+                              }`}
+                            >
+                              {m}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleSaveConfig}
+                        className="press-bouncy w-full py-2 rounded-xl bg-[#544743] text-white text-[12px] font-bold"
+                      >
+                        保存接口配置到本地
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {error && (
                 <div className="rounded-2xl bg-[#FDEAEA] border border-[#F6CCCC] px-3.5 py-2.5 text-[12px] font-bold text-[#C95252] leading-relaxed break-all">
@@ -417,13 +479,15 @@ export const ScreenshotImportModal: React.FC<ScreenshotImportModalProps> = ({
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleRunDemo}
-                  className="press-bouncy w-full py-2.5 rounded-2xl bg-[#FFF3EB] border border-[#F5DAC8] text-[#C86646] text-[12px] font-extrabold"
-                >
-                  还没填 Key？先点此体验「示例截图识别微调」流程
-                </button>
+                {!hasSavedKey && (
+                  <button
+                    type="button"
+                    onClick={handleRunDemo}
+                    className="press-bouncy w-full py-2.5 rounded-2xl bg-[#FFF3EB] border border-[#F5DAC8] text-[#C86646] text-[12px] font-extrabold"
+                  >
+                    还没填 Key？先点此体验「示例截图识别微调」流程
+                  </button>
+                )}
               </div>
             </>
           ) : (

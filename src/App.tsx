@@ -244,6 +244,10 @@ export const App: React.FC = () => {
               setActiveTab('daily');
             }}
             onOpenPeriodSpread={() => setSpreadOpen(true)}
+            onEditTransaction={(tx) => {
+              setEditingTx(tx);
+              setAddSheetOpen(true);
+            }}
           />
         )}
 

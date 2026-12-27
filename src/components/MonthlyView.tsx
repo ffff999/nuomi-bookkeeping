@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Layers, Sparkles } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Layers, RotateCcw, Sparkles } from 'lucide-react';
 import type { AppSettings, Category, Transaction } from '../types';
 import { computeMonthlySummary, getEffectiveDailyBudgetCents } from '../utils/budget';
 import { getBillingPeriodForDate, getTodayStr, shiftMonthKey } from '../utils/date';
@@ -14,6 +14,7 @@ interface MonthlyViewProps {
   settings: AppSettings;
   onJumpToDate: (dateStr: string) => void;
   onOpenPeriodSpread: () => void;
+  onEditTransaction: (tx: Transaction) => void;
 }
 
 export const MonthlyView: React.FC<MonthlyViewProps> = ({
@@ -24,7 +25,9 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
   settings,
   onJumpToDate,
   onOpenPeriodSpread,
+  onEditTransaction,
 }) => {
+  const [expandedCatId, setExpandedCatId] = useState<string | null>(null);
   const currentPeriodKey = useMemo(
     () => getBillingPeriodForDate(getTodayStr(), settings.budget.billingStartDay).key,
     [settings.budget.billingStartDay],
@@ -62,6 +65,25 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
           : 'happy';
 
   const totalBars = dailyBars.items.length;
+
+  // Group current period's transactions by resolved categoryId (matching aggregateByCategory fallback)
+  const categoryTxsMap = useMemo(() => {
+    const validIds = new Set(categories.map((c) => c.id));
+    const fallbackId = validIds.has('other') ? 'other' : '__uncategorized__';
+    const map = new Map<string, Transaction[]>();
+    for (const tx of summary.transactions) {
+      const resolvedId = validIds.has(tx.categoryId) ? tx.categoryId : fallbackId;
+      const list = map.get(resolvedId) ?? [];
+      list.push(tx);
+      map.set(resolvedId, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) =>
+        `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`) || b.createdAt - a.createdAt,
+      );
+    }
+    return map;
+  }, [summary.transactions, categories]);
 
   return (
     <div className="space-y-4 pb-28">
@@ -264,13 +286,13 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
         </div>
       </div>
 
-      {/* Monthly Category Ranking */}
+      {/* Monthly Category Ranking (Tap any category to inspect & edit its transactions) */}
       <div className="card-cream rounded-[24px] p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-[13px] font-extrabold text-[#544743]">
             {summary.period.isCustomCycle ? '本期大类支出排行' : '本月大类支出排行'}
           </h3>
-          <span className="text-[11px] font-semibold text-[#A59284]">按净支出排序</span>
+          <span className="text-[11px] font-semibold text-[#A59284]">点击大类查看明细</span>
         </div>
 
         {summary.categoryStats.length === 0 ? (
@@ -278,43 +300,121 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({
             当前账期还没有消费记录哦
           </div>
         ) : (
-          <div className="space-y-3.5">
-            {summary.categoryStats.map((stat) => (
-              <div key={stat.category.id} className="flex items-center gap-3">
+          <div className="space-y-3">
+            {summary.categoryStats.map((stat) => {
+              const isExpanded = expandedCatId === stat.category.id;
+              const catTxs = categoryTxsMap.get(stat.category.id) ?? [];
+              return (
                 <div
-                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: stat.category.bgColor }}
+                  key={stat.category.id}
+                  className={`rounded-2xl transition-colors ${
+                    isExpanded ? 'bg-[#FAF5ED]/90 border border-[#EAE0D2] p-2.5' : ''
+                  }`}
                 >
-                  <CategoryGlyph
-                    icon={stat.category.icon}
-                    color={stat.category.color}
-                    size={20}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between text-[13px]">
-                    <div className="font-extrabold text-[#544743] flex items-center gap-1.5">
-                      <span>{stat.category.name}</span>
-                      <span className="text-[11px] font-semibold text-[#A59284]">
-                        {stat.count} 笔 · {Math.round(stat.percent)}%
-                      </span>
-                    </div>
-                    <span className="font-black text-[#544743] tabular-nums">
-                      ¥{formatCents(stat.netCents)}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-2 rounded-full bg-[#F5EDE1] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedCatId((prev) =>
+                        prev === stat.category.id ? null : stat.category.id,
+                      )
+                    }
+                    className="press-bouncy w-full flex items-center gap-3 text-left"
+                  >
                     <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${Math.max(4, stat.percent)}%`,
-                        backgroundColor: stat.category.color,
-                      }}
-                    />
-                  </div>
+                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-[1.5px] border-[#DECBC0]"
+                      style={{ backgroundColor: stat.category.bgColor }}
+                    >
+                      <CategoryGlyph
+                        icon={stat.category.icon}
+                        color={stat.category.color}
+                        size={19}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between text-[13px]">
+                        <div className="font-extrabold text-[#544743] flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{stat.category.name}</span>
+                          <span className="text-[11px] font-semibold text-[#A59284] shrink-0">
+                            {stat.count} 笔 · {Math.round(stat.percent)}%
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="font-black text-[#544743] tabular-nums">
+                            ¥{formatCents(stat.netCents)}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5 text-[#A59284]" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5 text-[#A59284]" />
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-1.5 h-2 rounded-full bg-[#F5EDE1] overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(4, stat.percent)}%`,
+                            backgroundColor: stat.category.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </button>
+
+                  {isExpanded && catTxs.length > 0 && (
+                    <div className="mt-2.5 pt-2 border-t border-dashed border-[#E6D8C8] divide-y divide-[#EFE5D8] animate-pop-in">
+                      {catTxs.map((tx) => {
+                        const isRefund = tx.type === 'refund';
+                        return (
+                          <button
+                            key={tx.id}
+                            type="button"
+                            onClick={() => onEditTransaction(tx)}
+                            className="press-bouncy w-full py-2 first:pt-1 last:pb-0.5 flex items-center justify-between gap-2 text-left"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[12px] font-extrabold text-[#544743] truncate">
+                                {tx.note || stat.category.name}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-[#A59284] tabular-nums flex-wrap">
+                                <span>{tx.date.slice(5)}</span>
+                                <span>{tx.time}</span>
+                                {isRefund && (
+                                  <span className="inline-flex items-center gap-0.5 px-1.5 rounded-full bg-[#ECF3E3] text-[#6D8C60] font-bold">
+                                    <RotateCcw className="w-2.5 h-2.5" />
+                                    退款
+                                  </span>
+                                )}
+                                {tx.source === 'screenshot' && (
+                                  <span className="px-1.5 rounded-full bg-[#F5ECFA] text-[#8E65BF] font-bold">
+                                    识图
+                                  </span>
+                                )}
+                                {tx.source === 'spread' && (
+                                  <span className="px-1.5 rounded-full bg-[#FFF0D9] text-[#B97B2E] font-bold">
+                                    均摊
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[13px] font-black tabular-nums shrink-0 ${
+                                isRefund ? 'text-[#749466]' : 'text-[#544743]'
+                              }`}
+                            >
+                              {isRefund ? '+' : '-'}¥{formatCents(tx.amountCents)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                      <div className="pt-1.5 text-center text-[10px] font-semibold text-[#B09E91]">
+                        点击任意明细可修改分类、金额或删除
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
